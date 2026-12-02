@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.26.0 (2026-12-02)
+
+Full Changelog: [v0.25.0...v0.26.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.25.0...v0.26.0)
+
+### Features
+
+* `sources.delete()` takes an optional `wait` parameter (default `true`): the call waits up to about two minutes for the source to be gone and answers `status: "success"`. With `wait: false`, or when the delete has not finished in time, the answer is `status: "deleting"` and the delete goes on in the background; list the sources to follow it. Check `status`, not only the HTTP code: a large source can answer `"deleting"` even with the default.
+* `sources.getBuildStatus()` returns an optional `error_code` for a failed build, such as `ingestion.invalid_link`, `ingestion.provider_unavailable` or `ingestion.method_unavailable`. Match on it rather than on the text of `error`.
+* MCP: `delete_source` no longer waits for the delete to finish, since a tool call may time out sooner than the API waits. It can answer `status: "deleting"` while the delete goes on, and explains how to follow it with `list_sources`; the ingest tools say to wait until a deleted source is gone before ingesting it again.
+
+### Documentation
+
+* a web page, GitHub or YouTube link sent again refreshes its source in place: the `file_id` and the folder stay the same, and the previous version stays in use until the new one is ready. A link to a file still replaces the source.
+* the `method` parameter describes what each processing method does (`fast`, `balanced`, `accurate`, `agentic`, `auto`)
+* `ingestURL()` describes the URL it accepts and the `400`, `413`, `422` and `503` answers, with retry advice; `ingestGitHub()` and `ingestYoutube()` list the accepted link forms and the `422`. A link that fails during processing fails its build, which `getBuildStatus()` reports.
+* `delete()` says that stored files are not removed and describes the `409` for a source that shares a version with another source; `deleteFolder()` notes that `folder.not_empty` also comes back while deleted sources are still being removed
+* MCP: `get_build_status` describes `error_code` and says to stop polling once the build has failed
+* README: the links to the hosted docs and the elements example are corrected
+
 ## 0.25.0 (2026-11-12)
 
 ### Features
