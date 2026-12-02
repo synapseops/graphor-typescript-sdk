@@ -41,6 +41,15 @@ describe('resource sources', () => {
   });
 
   // Mock server tests are disabled
+  test.skip('delete: all params', async () => {
+    const response = await client.sources.delete({
+      file_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      file_name: 'annual-report-2025.pdf',
+      wait: true,
+    });
+  });
+
+  // Mock server tests are disabled
   test.skip('ask: only required params', async () => {
     const responsePromise = client.sources.ask({ question: "What was the company's revenue in 2025?" });
     const rawResponse = await responsePromise.asResponse();

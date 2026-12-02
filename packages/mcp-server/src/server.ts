@@ -53,12 +53,12 @@ Use the \`retrieve_chunks\` tool to find relevant text chunks without generating
 
 All ingest tools return a \`build_id\` — poll \`get_build_status\` until completion.
 
-Ingesting a web page, GitHub or YouTube link that is already a source refreshes that source: its \`file_id\` stays the same, and its previous version stays in use until the new one is ready. A link to a file replaces the source, which gets a new \`file_id\`. A link that is already a source of another kind is refused with \`source.link_kind_changed\`: delete the source and ingest the link again.
+Ingesting a web page, GitHub or YouTube link that is already a source refreshes that source: its \`file_id\` stays the same, and its previous version stays in use until the new one is ready. A link to a file replaces the source, which gets a new \`file_id\`. A link that is already a source of another kind is refused with \`source.link_kind_changed\`: delete the source and ingest the link again (when \`delete_source\` answers status \`deleting\`, wait until \`list_sources\` no longer lists it).
 
 ### 5. Manage Documents
 
 - List all sources: \`list_sources\`
-- Delete a source: \`delete_source\`
+- Delete a source: \`delete_source\` (it does not wait: status \`deleting\` means it is still being deleted; follow it with \`list_sources\`)
 - Re-parse with a different strategy: \`reprocess\`
 - Inspect parsed elements: \`get_elements\`
 - Render a page as an image: \`get_page_screenshot\`

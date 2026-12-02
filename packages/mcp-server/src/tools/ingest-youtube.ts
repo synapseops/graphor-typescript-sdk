@@ -20,7 +20,8 @@ const tool: McpTool = {
       'and obtain the file_id for subsequent calls.\n\n' +
       'Sending a link that is already a source refreshes that source: it keeps its file_id, and its previous ' +
       'version stays in use until the new one is ready. A link that is already a source of another kind is ' +
-      'refused with source.link_kind_changed: delete the source and ingest the link again.',
+      'refused with source.link_kind_changed: delete the source and ingest the link again (when delete_source ' +
+      'answers status "deleting", wait until list_sources no longer lists it; see delete_source).',
     inputSchema: {
       type: 'object',
       properties: {
