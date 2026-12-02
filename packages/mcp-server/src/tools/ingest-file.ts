@@ -41,7 +41,8 @@ const tool: McpTool = {
       'and obtain the file_id for subsequent calls.\n\n' +
       'If the project already has a source with the same name, in any folder, the file is stored as "name (1).ext" ' +
       '(the lowest free number) and the existing source is not changed. To replace a source and keep its name, ' +
-      'delete it with delete_source before uploading. Refer to the new source by the file_id from ' +
+      'delete it with delete_source before uploading (when it answers status "deleting", wait until ' +
+      'list_sources no longer lists it; see delete_source). Refer to the new source by the file_id from ' +
       'get_build_status, not by its name.\n\n' +
       'Supports two modes:\n' +
       '1. **file_path** — provide an absolute path to a file on the local filesystem (works in local/stdio MCP).\n' +
