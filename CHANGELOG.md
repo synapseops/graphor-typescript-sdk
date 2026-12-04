@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.27.0 (2026-12-04)
+
+Full Changelog: [v0.26.0...v0.27.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.26.0...v0.27.0)
+
+The `graphor` SDK itself is unchanged in this release; every change is in the MCP server (`graphor-mcp`). The stdio transport, which most clients use, works as before unless you set the new `GRAPHOR_MCP_FILE_ROOT`.
+
+### Breaking Changes
+
+* MCP `--transport http` binds to `127.0.0.1` by default instead of every interface. A new `--host` option sets the address; bind elsewhere only behind your own authentication and TLS, and the server prints a warning when it does.
+* MCP over HTTP: every request must carry its own API key, in `Authorization: Bearer <key>` or `x-graphor-api-key`. `GRAPHOR_API_KEY` from the server's environment is no longer used for HTTP requests; a request without a key gets a `401`.
+* MCP over HTTP: requests must name a loopback host (`localhost`, `127.0.0.0/8` or `::1`) when the server is bound to one, and a browser request must come from a loopback origin or one listed in the new `GRAPHOR_MCP_ALLOWED_ORIGINS` (comma-separated). Other requests get a `403`. Listed origins also get CORS responses, so a browser client can call the server. The same checks apply when the HTTP app from `graphor-mcp/http` is embedded in your own server.
+* MCP `ingest_file`: the new `GRAPHOR_MCP_FILE_ROOT` sets the directory that `file_path` may read from. Over HTTP, `file_path` is refused without it; send `file_content` and `file_name` instead. Inside the root, the resolved path is the one opened, a file with other hard links is refused, and the path is resolved again after the open. Over stdio the root is optional: when set, it limits `file_path` the same way; without it, paths (symlinks included) open as before.
+
+### Features
+
+* MCP: every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), so clients can tell read-only tools from ones that change or delete sources.
+
+### Bug Fixes
+
+* MCP `--debug` no longer logs request or response headers, which carry the caller's API key.
+* MCP `--transport http --socket <path>` serves on that Unix socket; before, the option was ignored and the server listened on the port.
+
+### Chores
+
+* the outdated Cloudflare Worker template under `packages/mcp-server/cloudflare-worker` is removed
+
+### Documentation
+
+* MCP README: a new "Over HTTP" section describes the HTTP transport's defaults, the API key, `GRAPHOR_MCP_ALLOWED_ORIGINS` and `GRAPHOR_MCP_FILE_ROOT`
+
 ## 0.26.0 (2026-12-02)
 
 Full Changelog: [v0.25.0...v0.26.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.25.0...v0.26.0)
