@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'extract',
+    annotations: { readOnlyHint: true, openWorldHint: false },
     description:
       'Run a structured data extraction against one or more sources, named by file_ids or folders. ' +
       'Provide a user_instruction describing what to extract and an output_schema (JSON Schema) ' +

@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'create_folder',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description:
       'Create a folder that stays listed while it is empty, with the folders above it. ' +
       'Only needed for an empty folder: uploading or moving a source into a folder creates it. ' +

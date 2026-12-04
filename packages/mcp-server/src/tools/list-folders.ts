@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'list_folders',
+    annotations: { readOnlyHint: true, openWorldHint: false },
     description:
       'List every folder of the project, sorted: folders created empty, folders that hold sources and folders ' +
       'uploads are on their way to, each with the folders above it. A folder is a "/"-separated path such as ' +

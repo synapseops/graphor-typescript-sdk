@@ -11,6 +11,21 @@ export GRAPHOR_API_KEY="My API Key"
 npx -y graphor-mcp@latest
 ```
 
+### Over HTTP
+
+`--transport http` serves the MCP server over streamable HTTP. It is meant for a client on the same machine:
+
+- It binds to `127.0.0.1` by default. Use `--host` to bind elsewhere only behind your own authentication and TLS; the server prints a warning when it does.
+- Every request must carry an API key, in `Authorization: Bearer <key>` or `x-graphor-api-key`. `GRAPHOR_API_KEY` from the server's environment is not used for HTTP requests.
+- Requests must name a loopback host, and a browser request must come from a loopback origin or one listed in `GRAPHOR_MCP_ALLOWED_ORIGINS` (comma-separated). Listed origins also get CORS responses, so a browser client can call the server.
+- `ingest_file` reads local paths only inside `GRAPHOR_MCP_FILE_ROOT`. Without it, `file_path` is refused over HTTP; use `file_content` and `file_name` instead. The resolved path is the one opened, a file with other hard links is refused, and the path is resolved again after the open. Keep the root directory writable only by the user who runs the server.
+
+```sh
+GRAPHOR_MCP_FILE_ROOT="$HOME/Documents/to-upload" npx -y graphor-mcp@latest --transport http --port 3000
+```
+
+Over stdio, `GRAPHOR_MCP_FILE_ROOT` is optional and, when set, limits `file_path` the same way; without it, paths (symlinks included) are opened as given.
+
 ### Via MCP Client
 
 There is a partial list of existing clients at [modelcontextprotocol.io](https://modelcontextprotocol.io/clients). If you already

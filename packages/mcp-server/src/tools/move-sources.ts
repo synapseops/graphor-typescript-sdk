@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'move_sources',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     description:
       'Move up to 1,000 sources (by file_id, from list_sources) to a folder. ' +
       'folder is a "/"-separated path; "" or "/" moves them to the top level. ' +
