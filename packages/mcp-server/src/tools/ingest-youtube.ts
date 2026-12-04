@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'ingest_youtube',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description:
       'Ingest a public YouTube video as a source into the knowledge graph. ' +
       'Downloads the transcript/captions, partitions the text, generates embeddings, ' +

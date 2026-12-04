@@ -12,6 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'retrieve_chunks',
+    annotations: { readOnlyHint: true, openWorldHint: false },
     description:
       'Note: sources ingested with indexing="none" have no chunks and return nothing here ' +
       'until indexed via index_build (check searchable in get_build_status or list_sources).\n\n' +

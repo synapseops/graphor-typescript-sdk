@@ -11,6 +11,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'reprocess',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     description:
       'Re-process an existing source with a different partitioning strategy. ' +
       'Useful for changing how a document is segmented after initial ingestion.\n\n' +
