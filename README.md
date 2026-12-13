@@ -59,7 +59,7 @@ console.log(`Answer: ${response.answer}`);
 Set your API key as an environment variable (recommended):
 
 ```bash
-export GRAPHOR_API_KEY="grlm_your_api_key_here"
+export GRAPHOR_API_KEY="grlm-your_api_key_here"
 ```
 
 ```typescript
@@ -71,7 +71,7 @@ const client = new Graphor(); // Automatically uses GRAPHOR_API_KEY
 Or pass it directly:
 
 ```typescript
-const client = new Graphor({ apiKey: 'grlm_your_api_key_here' });
+const client = new Graphor({ apiKey: 'grlm-your_api_key_here' });
 ```
 
 ## Core Features
@@ -417,7 +417,7 @@ Or manually add it to your MCP client's configuration:
       "command": "npx",
       "args": ["-y", "graphor-mcp@latest"],
       "env": {
-        "GRAPHOR_API_KEY": "grlm_your_api_key_here"
+        "GRAPHOR_API_KEY": "grlm-your_api_key_here"
       }
     }
   }
