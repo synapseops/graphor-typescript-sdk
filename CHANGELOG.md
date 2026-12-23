@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.29.0 (2026-12-23)
+
+Full Changelog: [v0.28.0...v0.29.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.28.0...v0.29.0)
+
+### Features
+
+* Brains: a Brain is a map of the project's sources, written as Markdown files. The new `client.brains` lists and reads them (`list`, `retrieve`, `files`, `read`, `versions`), creates and builds them (`create`, `update`, `build`, `cancelBuild`), and changes them (`edit`, `restore`, `delete`).
+* `sources.ask` takes `brain_id`, to answer with a Brain. It covers the whole project, so it is not sent together with `file_ids`, `file_names`, `folders` or `output_schema`. The answer carries `brain_id` and `brain_version_id`; without `brain_id`, nothing changes.
+* new `BrainNotAppliedError`: thrown when the API does not confirm the Brain that a question named, instead of returning an answer that did not use it. A failure that `ask` streams after the answer started throws the error for its status, as with `folders`.
+* the methods that change a Brain never retry on their own, whatever `maxRetries` says: after a lost answer, read the Brain before repeating the call
+* MCP: eight new tools, `list_brains`, `list_brain_files`, `read_brain_file`, `create_brain`, `build_brain`, `edit_brain`, `restore_brain_version` and `delete_brain`, and `brain_id` on `ask`
+* MCP: a call that the client cancels now stops the question it was waiting for, over stdio. Over HTTP, closing the request does
+
+### Documentation
+
+* README: Brains, in the SDK's and the MCP server's
+
 ## 0.28.0 (2026-12-23)
 
 Full Changelog: [v0.27.0...v0.28.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.27.0...v0.28.0)

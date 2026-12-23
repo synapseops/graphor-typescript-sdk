@@ -49,3 +49,36 @@ Methods:
 - <code title="post /sources/remove-folder">client.sources.<a href="./src/resources/sources.ts">removeFolder</a>({ ...params }) -> SourceRemoveFolderResponse</code>
 - <code title="post /sources/delete-folder">client.sources.<a href="./src/resources/sources.ts">deleteFolder</a>({ ...params }) -> SourceDeleteFolderResponse</code>
 - <code title="post /sources/move-sources">client.sources.<a href="./src/resources/sources.ts">move</a>({ ...params }) -> SourceMoveResponse</code>
+
+# Brains
+
+Types:
+
+- <code><a href="./src/resources/brains.ts">Brain</a></code>
+- <code><a href="./src/resources/brains.ts">BrainBuild</a></code>
+- <code><a href="./src/resources/brains.ts">BrainDetail</a></code>
+- <code><a href="./src/resources/brains.ts">BrainFileChange</a></code>
+- <code><a href="./src/resources/brains.ts">BrainFileEntry</a></code>
+- <code><a href="./src/resources/brains.ts">BrainVersion</a></code>
+- <code><a href="./src/resources/brains.ts">BrainListResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainCreateResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainFilesResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainReadResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainVersionsResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainEditResponse</a></code>
+- <code><a href="./src/resources/brains.ts">BrainRestoreResponse</a></code>
+
+Methods:
+
+- <code title="get /brains">client.brains.<a href="./src/resources/brains.ts">list</a>() -> BrainListResponse</code>
+- <code title="get /brains/{brain_id}">client.brains.<a href="./src/resources/brains.ts">retrieve</a>(brainID) -> BrainDetail</code>
+- <code title="post /brains">client.brains.<a href="./src/resources/brains.ts">create</a>({ ...params }) -> BrainCreateResponse</code>
+- <code title="patch /brains/{brain_id}">client.brains.<a href="./src/resources/brains.ts">update</a>(brainID, { ...params }) -> BrainDetail</code>
+- <code title="delete /brains/{brain_id}">client.brains.<a href="./src/resources/brains.ts">delete</a>(brainID) -> void</code>
+- <code title="post /brains/{brain_id}/build">client.brains.<a href="./src/resources/brains.ts">build</a>(brainID, { ...params }) -> BrainDetail</code>
+- <code title="post /brains/{brain_id}/build/cancel">client.brains.<a href="./src/resources/brains.ts">cancelBuild</a>(brainID) -> BrainDetail</code>
+- <code title="get /brains/{brain_id}/files">client.brains.<a href="./src/resources/brains.ts">files</a>(brainID, { ...params }) -> BrainFilesResponse</code>
+- <code title="get /brains/{brain_id}/file">client.brains.<a href="./src/resources/brains.ts">read</a>(brainID, { ...params }) -> BrainReadResponse</code>
+- <code title="get /brains/{brain_id}/versions">client.brains.<a href="./src/resources/brains.ts">versions</a>(brainID) -> BrainVersionsResponse</code>
+- <code title="post /brains/{brain_id}/versions">client.brains.<a href="./src/resources/brains.ts">edit</a>(brainID, { ...params }) -> BrainEditResponse</code>
+- <code title="post /brains/{brain_id}/versions/{version_id}/restore">client.brains.<a href="./src/resources/brains.ts">restore</a>(versionID, { ...params }) -> BrainRestoreResponse</code>

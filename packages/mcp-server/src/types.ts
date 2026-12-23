@@ -42,9 +42,15 @@ export type ToolCallResult = {
   isError?: boolean;
 };
 
+export type HandlerContext = {
+  /** Aborted when the MCP client gives up on the call. */
+  signal?: AbortSignal | undefined;
+};
+
 export type HandlerFunction = (
   client: Graphor,
   args: Record<string, unknown> | undefined,
+  context?: HandlerContext,
 ) => Promise<ToolCallResult>;
 
 export function asTextContentResult(result: unknown): ToolCallResult {

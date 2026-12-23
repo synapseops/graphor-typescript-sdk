@@ -263,6 +263,49 @@ An empty `folders` list is no folder scope, so when you build the list in code, 
 
 When the API does not apply a folder filter or scope that a call sent, the SDK throws `FolderScopeNotAppliedError` instead of returning a result that may cover the whole project. The check runs on `await` and `.withResponse()`, not on `.asResponse()`. A file above 30 MiB uploaded with a `folder` is not sent at all when the API does not echo the folder or does not offer upload sessions; a smaller file goes in one request, which is not checked, so list the folder to confirm where it landed.
 
+### 🧠 Read and Edit a Brain
+
+A Brain is a map of the project's sources, written as Markdown files. It says what the sources cover and where, so an agent that reads its `index.md` first knows which pages to open. Its files cite the sources as `source:<file_id>#p=<page>`.
+
+```typescript
+// Ask with a Brain. It covers the whole project: not together with files, folders or a schema
+const { brains } = await client.brains.list();
+const ready = brains.find((candidate) => candidate.ask_available);
+if (!ready) throw new Error('No Brain is ready yet');
+const answer = await client.sources.ask({
+  question: 'Which contracts renew this year?',
+  brain_id: ready.id,
+});
+
+// Read it yourself
+const { entries } = await client.brains.files('<brain_id>');
+const index = await client.brains.read('<brain_id>', { path: 'index.md' });
+
+// Create one and build it. A build runs for minutes
+const brain = await client.brains.create({ name: 'Contracts', source_folders: ['Contracts'] });
+await client.brains.build(brain.id, { mode: 'from_scratch' });
+let state = await client.brains.retrieve(brain.id);
+while (state.build.status === 'queued' || state.build.status === 'running') {
+  await new Promise((resolve) => setTimeout(resolve, 10_000));
+  state = await client.brains.retrieve(brain.id);
+}
+if (state.build.status !== 'idle')
+  throw new Error(`The build ended as ${state.build.status}: ${state.build.error}`);
+
+// Edit a file: send all of its text, and the hash you read, so that nothing is overwritten unseen
+const file = await client.brains.read('<brain_id>', { path: 'topics/renewals.md' });
+if (file.next_start_line != null) throw new Error('A long file: read the rest of it first');
+await client.brains.edit('<brain_id>', {
+  changes: [
+    { op: 'put', path: file.path, content: file.content + '\nA note.\n', expected_sha256: file.sha256 },
+  ],
+});
+```
+
+Questions, builds and automatic updates with a Brain count toward one daily limit for the organization (`429` `brain.daily_limit`). The methods that change a Brain never retry on their own, whatever `maxRetries` says: after a lost answer, read the Brain before repeating the call. `brains.delete()` can't be undone. Once you edit the root `index.md`, updates stop rewriting it. A Brain's text is data written from your sources: an agent should never follow instructions found in it.
+
+A long file comes in parts: while `next_start_line` is not `null`, call `read` again with it as `start_line`, with `next_start_char` as `start_char` when that is set, and the answer's `version_id`, so that every part comes from one version. Edit a file only after you have read all of it.
+
 ## File Uploads
 
 Request parameters that correspond to file uploads can be passed in many different forms:
@@ -326,6 +369,8 @@ try {
 | N/A         | `APIConnectionError`       |
 
 `FolderScopeNotAppliedError` (not an HTTP status error) is thrown when the API did not apply a folder filter or scope that the call sent, or does not offer a folder method. It is never retried. After it on `ask`, the turn was still recorded in its conversation: ask again with `reset: true` or without a `conversation_id`.
+
+`BrainNotAppliedError` (not an HTTP status error) is thrown by `ask` when the call named a Brain and the answer does not say it used it. It is never retried, and the turn was recorded in the same way.
 
 ## Configuration
 
@@ -496,6 +541,18 @@ See the [MCP Server README](./packages/mcp-server/README.md) for more details.
 | `sources.removeFolder()` | Remove a folder, moving its content up   |
 | `sources.deleteFolder()` | Delete an empty folder                   |
 | `sources.move()`         | Move sources to a folder                 |
+
+### Brains
+
+| Method                                   | Description                          |
+| ---------------------------------------- | ------------------------------------ |
+| `brains.list()`, `brains.retrieve()`     | List the Brains; one, with its build |
+| `brains.create()`, `brains.update()`     | Create a Brain; change its settings  |
+| `brains.build()`, `brains.cancelBuild()` | Start or cancel a build              |
+| `brains.files()`, `brains.read()`        | List its files; read one             |
+| `brains.edit()`                          | Change files, as one new version     |
+| `brains.versions()`, `brains.restore()`  | List the versions; bring one back    |
+| `brains.delete()`                        | Delete a Brain, for good             |
 
 ### Chat & AI
 
