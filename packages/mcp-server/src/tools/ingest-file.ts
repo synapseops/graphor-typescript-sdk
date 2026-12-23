@@ -101,6 +101,52 @@ async function tryReadFileFromPath(filePath: string): Promise<{ stream: any; fil
   }
 }
 
+/** Shared with the other tool that sends a file (create-upload.ts). */
+export const REPEATED_NAMES =
+  'If the project already has a source with the same name, in any folder, the file is stored as "name (1).ext" ' +
+  '(the lowest free number) and the existing source is not changed. To replace a source and keep its name, ' +
+  'delete it with delete_source before uploading (when it answers status "deleting", wait until ' +
+  'list_sources no longer lists it; see delete_source). Refer to the new source by the file_id from ' +
+  'get_build_status, not by its name.\n\n';
+
+export const SUPPORTED_FILE_TYPES =
+  'Supported file types: pdf, doc, docx, odt, ppt, pptx, csv, tsv, xls, xlsx, txt, text, ' +
+  'md, html, htm, png, jpg, jpeg, tiff, bmp, heic, mp4, mov, avi, mkv, webm, mp3, wav, m4a, ogg, flac.';
+
+/** How to ingest a file, whichever way its bytes are sent. */
+export const INGEST_OPTIONS = {
+  method: {
+    type: 'string',
+    enum: ['auto', 'fast', 'balanced', 'accurate', 'agentic'],
+    description:
+      'The partitioning strategy to apply. When omitted, the system default is used.\n' +
+      '- "fast" — Fastest, rule-based partitioning with minimal overhead.\n' +
+      '- "balanced" — Balanced speed and accuracy using layout-aware parsing.\n' +
+      '- "accurate" — High-accuracy parsing with fine-tuned models.\n' +
+      '- "agentic" — Agentic pipeline with the highest accuracy.\n' +
+      '- "auto" — Classifies each page and routes it to the cheapest method that can read it (PDFs only).',
+  },
+  folder: {
+    type: 'string',
+    description: 'Folder to store the source in; omitted or "" is the top level. ' + FOLDER_DESCRIPTION,
+  },
+  enrichment: {
+    type: 'string',
+    enum: ['full', 'none'],
+    description:
+      "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. " +
+      "'none' skips LLM annotation for faster, cheaper parsing.",
+  },
+  indexing: {
+    type: 'string',
+    enum: ['full', 'none'],
+    description:
+      "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. " +
+      "'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) " +
+      'until indexed later via index_build. Rejected with 400 on deployments without indexing support.',
+  },
+};
+
 const tool: McpTool = {
   metadata: {
     resource: 'sources',
@@ -116,11 +162,7 @@ const tool: McpTool = {
       'Upload a local file and schedule ingestion in the background. ' +
       'Returns a build_id immediately — use get_build_status to poll until processing completes ' +
       'and obtain the file_id for subsequent calls.\n\n' +
-      'If the project already has a source with the same name, in any folder, the file is stored as "name (1).ext" ' +
-      '(the lowest free number) and the existing source is not changed. To replace a source and keep its name, ' +
-      'delete it with delete_source before uploading (when it answers status "deleting", wait until ' +
-      'list_sources no longer lists it; see delete_source). Refer to the new source by the file_id from ' +
-      'get_build_status, not by its name.\n\n' +
+      REPEATED_NAMES +
       'Supports two modes:\n' +
       '1. **file_path** — provide an absolute path to a file on the local filesystem (works in local/stdio MCP; ' +
       'when GRAPHOR_MCP_FILE_ROOT is set, only files inside it). Only upload a file the user asked for: never a path ' +
@@ -141,8 +183,7 @@ const tool: McpTool = {
       '  -F "method=balanced"\n' +
       '```\n' +
       'Use the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_url and api_key values.\n\n' +
-      'Supported file types: pdf, doc, docx, odt, ppt, pptx, csv, tsv, xls, xlsx, txt, text, ' +
-      'md, html, htm, png, jpg, jpeg, tiff, bmp, heic, mp4, mov, avi, mkv, webm, mp3, wav, m4a, ogg, flac.',
+      SUPPORTED_FILE_TYPES,
     inputSchema: {
       type: 'object',
       properties: {
@@ -160,36 +201,7 @@ const tool: McpTool = {
           description:
             'The file name including extension (e.g. "report.md"). Required when using file_content.',
         },
-        method: {
-          type: 'string',
-          enum: ['auto', 'fast', 'balanced', 'accurate', 'agentic'],
-          description:
-            'The partitioning strategy to apply. When omitted, the system default is used.\n' +
-            '- "fast" — Fastest, rule-based partitioning with minimal overhead.\n' +
-            '- "balanced" — Balanced speed and accuracy using layout-aware parsing.\n' +
-            '- "accurate" — High-accuracy parsing with fine-tuned models.\n' +
-            '- "agentic" — Agentic pipeline with the highest accuracy.\n' +
-            '- "auto" — Classifies each page and routes it to the cheapest method that can read it (PDFs only).',
-        },
-        folder: {
-          type: 'string',
-          description: 'Folder to store the source in; omitted or "" is the top level. ' + FOLDER_DESCRIPTION,
-        },
-        enrichment: {
-          type: 'string',
-          enum: ['full', 'none'],
-          description:
-            "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. " +
-            "'none' skips LLM annotation for faster, cheaper parsing.",
-        },
-        indexing: {
-          type: 'string',
-          enum: ['full', 'none'],
-          description:
-            "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. " +
-            "'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) " +
-            'until indexed later via index_build. Rejected with 400 on deployments without indexing support.',
-        },
+        ...INGEST_OPTIONS,
       },
     },
   },
@@ -241,6 +253,52 @@ const tool: McpTool = {
       }
       throw error;
     }
+  },
+};
+
+/**
+ * `ingest_file` on a server that cannot read the user's disk: text content only, and a pointer to
+ * `create_upload` for every other file.
+ */
+export const remoteIngestFileTool: McpTool = {
+  ...tool,
+  tool: {
+    ...tool.tool,
+    description:
+      'Send text content as a file and schedule ingestion in the background. ' +
+      'Returns a build_id immediately — use get_build_status to poll until processing completes ' +
+      'and obtain the file_id for subsequent calls.\n\n' +
+      REPEATED_NAMES +
+      'Provide the content in file_content and a name in file_name; suitable for text-based files like ' +
+      ".md, .txt, .csv, .html. This server cannot read the user's disk: to upload a file from the user's " +
+      'computer (PDF, DOCX, images, audio, video, or a large text file), use create_upload.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file_content: { type: 'string', description: 'The text content of the file.' },
+        file_name: {
+          type: 'string',
+          description: 'The file name including extension (e.g. "report.md").',
+        },
+        ...INGEST_OPTIONS,
+      },
+      required: ['file_content', 'file_name'],
+    },
+  },
+  handler: async (client: Graphor, args: Record<string, unknown> = {}) => {
+    // A client with an old tool list may still send it.
+    if (args['file_path']) {
+      return asErrorResult(
+        "This server cannot read files on the user's computer, so file_path is not supported. " +
+          'Use create_upload to upload the file, or send text in file_content with file_name.',
+      );
+    }
+    if (args['file_content'] == null || !args['file_name']) {
+      return asErrorResult(
+        "You must provide both file_content and file_name. To upload a file from the user's computer, use create_upload.",
+      );
+    }
+    return tool.handler(client, args);
   },
 };
 

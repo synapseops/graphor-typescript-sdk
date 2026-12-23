@@ -7,12 +7,56 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { ClientOptions } from 'graphor';
 import Graphor from 'graphor';
-import { allTools } from './tools';
+import { allTools, remoteUploadTools } from './tools';
 import { HandlerFunction, McpTool } from './types';
 
 export { ClientOptions } from 'graphor';
 
-function getInstructions(): string {
+export type ServerOptions = {
+  /**
+   * For a server that cannot read the user's disk, such as a hosted one: lists `create_upload` and
+   * `finish_upload`, with which an agent that has a terminal uploads a local file itself, and takes
+   * `file_path` out of `ingest_file`. Off by default. Pass the same value to `newMcpServer`, whose
+   * instructions depend on it, and to `initMcpServer`, whose tools do.
+   */
+  remoteUploads?: boolean | undefined;
+};
+
+// The parts of the instructions that say how to send a file.
+
+const LOCAL_UPLOAD_USE_CASE = `### 1. Upload & Chat with Documents
+
+Upload a file using the \`ingest_file\` tool. Ingestion is asynchronous: it returns a \`build_id\` immediately — poll \`get_build_status\` until the status is completed, then use the returned \`file_id\` with \`ask\`.`;
+
+const REMOTE_UPLOAD_USE_CASE = `### 1. Upload & Chat with Documents
+
+This server cannot read the user's disk. To upload a file from the user's computer, call \`create_upload\`, run the command it returns where the file is, then call \`finish_upload\`. If you cannot run shell commands there, say so. To send text you already have, use \`ingest_file\` with \`file_content\` and \`file_name\`. Ingestion is asynchronous: \`finish_upload\` and \`ingest_file\` return a \`build_id\` — poll \`get_build_status\` until the status is completed, then use the returned \`file_id\` with \`ask\`.`;
+
+const LOCAL_UPLOAD_MODES = `**File Upload Modes**: The \`ingest_file\` tool supports two modes:
+- \`file_path\`: Provide an absolute path to a local file (works in local/stdio MCP).
+- \`file_content\` + \`file_name\`: Provide text content directly (works in both local and remote MCP; best for text files like .md, .txt, .csv, .html).
+For binary files (PDF, DOCX, images, etc.), use \`file_path\`.
+
+**Binary file upload fallback**: If \`file_path\` is not available (e.g. remote MCP on Cloudflare) and the file is binary, you can upload it directly via curl in the user's terminal:
+\`\`\`
+curl -s -X POST "{base_url}/sources/ingest-file" \\
+  -H "Authorization: Bearer {api_key}" \\
+  -F "file=@/path/to/document.pdf" \\
+  -F "method=balanced"
+\`\`\`
+Use the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_url and api_key values.`;
+
+const REMOTE_UPLOAD_MODES = `**File Upload Modes**: There are two ways to send a file:
+- \`create_upload\`, a command run in the user's terminal (macOS or Linux), then \`finish_upload\`: any supported file on the user's computer. Only upload a file the user asked for.
+- \`ingest_file\` with \`file_content\` + \`file_name\`: text content (.md, .txt, .csv, .html).`;
+
+const LOCAL_UPLOAD_METHODS = `| \`ingest_file\` | Upload a local file (async → build_id) |`;
+
+const REMOTE_UPLOAD_METHODS = `| \`ingest_file\` | Send text content as a file (async → build_id) |
+| \`create_upload\` | Get a one-time address to upload a file from the user's computer |
+| \`finish_upload\` | Start the ingestion of an uploaded file (async → build_id) |`;
+
+function getInstructions({ remoteUploads }: ServerOptions): string {
   return `The current time in Unix timestamps is ${Date.now()}.
 
  # Graphor MCP Guide
@@ -32,9 +76,7 @@ Graphor is a document intelligence platform that ingests files, web pages, GitHu
 
 ## Common Use Cases
 
-### 1. Upload & Chat with Documents
-
-Upload a file using the \`ingest_file\` tool. Ingestion is asynchronous: it returns a \`build_id\` immediately — poll \`get_build_status\` until the status is completed, then use the returned \`file_id\` with \`ask\`.
+${remoteUploads ? REMOTE_UPLOAD_USE_CASE : LOCAL_UPLOAD_USE_CASE}
 Pass \`conversation_id\` from the response to maintain context across multiple turns.
 
 ### 2. Extract Structured Data
@@ -85,19 +127,7 @@ Ingesting a web page, GitHub or YouTube link that is already a source refreshes 
 
 **Ingestion Levels**: Every ingest tool and \`reprocess\` accept \`enrichment\` and \`indexing\` (\`"full"\` default | \`"none"\`). \`enrichment: "none"\` skips LLM annotation for faster, cheaper parsing. \`indexing: "none"\` parses without making the source searchable — \`ask\`/\`extract\`/\`retrieve_chunks\` return nothing for it until you run \`index_build\`, which indexes the existing build without re-parsing.
 
-**File Upload Modes**: The \`ingest_file\` tool supports two modes:
-- \`file_path\`: Provide an absolute path to a local file (works in local/stdio MCP).
-- \`file_content\` + \`file_name\`: Provide text content directly (works in both local and remote MCP; best for text files like .md, .txt, .csv, .html).
-For binary files (PDF, DOCX, images, etc.), use \`file_path\`.
-
-**Binary file upload fallback**: If \`file_path\` is not available (e.g. remote MCP on Cloudflare) and the file is binary, you can upload it directly via curl in the user's terminal:
-\`\`\`
-curl -s -X POST "{base_url}/sources/ingest-file" \\
-  -H "Authorization: Bearer {api_key}" \\
-  -F "file=@/path/to/document.pdf" \\
-  -F "method=balanced"
-\`\`\`
-Use the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_url and api_key values.
+${remoteUploads ? REMOTE_UPLOAD_MODES : LOCAL_UPLOAD_MODES}
 
 ---
 
@@ -108,7 +138,7 @@ Use the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_
 | \`ask\` | Ask questions grounded on ingested sources, with citations |
 | \`extract\` | Extract structured data using JSON Schema |
 | \`retrieve_chunks\` | Semantic search for relevant chunks |
-| \`ingest_file\` | Upload a local file (async → build_id) |
+${remoteUploads ? REMOTE_UPLOAD_METHODS : LOCAL_UPLOAD_METHODS}
 | \`ingest_url\` | Ingest a web page (async → build_id) |
 | \`ingest_github\` | Ingest a GitHub repository (async → build_id) |
 | \`ingest_youtube\` | Ingest a YouTube video (async → build_id) |
@@ -125,14 +155,14 @@ Use the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_
 `;
 }
 
-export const newMcpServer = async () =>
+export const newMcpServer = async (options: ServerOptions = {}) =>
   new McpServer(
     {
       name: 'graphor_api',
       version: '0.27.0',
     },
     {
-      instructions: getInstructions(),
+      instructions: getInstructions(options),
       capabilities: { tools: {}, logging: {} },
     },
   );
@@ -141,7 +171,9 @@ export const newMcpServer = async () =>
  * Initializes the provided MCP Server with the given tools and handlers.
  * If not provided, the default client, tools and handlers will be used.
  */
-export async function initMcpServer(params: { server: Server | McpServer; clientOptions?: ClientOptions }) {
+export async function initMcpServer(
+  params: { server: Server | McpServer; clientOptions?: ClientOptions } & ServerOptions,
+) {
   const server = params.server instanceof McpServer ? params.server.server : params.server;
 
   const logAtLevel =
@@ -167,7 +199,7 @@ export async function initMcpServer(params: { server: Server | McpServer; client
     },
   });
 
-  const providedTools = selectTools();
+  const providedTools = selectTools({ remoteUploads: params.remoteUploads });
   const toolMap = Object.fromEntries(providedTools.map((mcpTool) => [mcpTool.tool.name, mcpTool]));
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -213,8 +245,8 @@ export async function initMcpServer(params: { server: Server | McpServer; client
 /**
  * Returns all available tools for the MCP Server.
  */
-export function selectTools(): McpTool[] {
-  return [...allTools];
+export function selectTools({ remoteUploads }: ServerOptions = {}): McpTool[] {
+  return [...(remoteUploads ? remoteUploadTools : allTools)];
 }
 
 /**
