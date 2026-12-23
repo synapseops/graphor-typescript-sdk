@@ -18,6 +18,29 @@ import * as Uploads from './core/uploads';
 import * as API from './resources/index';
 import { APIPromise } from './core/api-promise';
 import {
+  Brain,
+  BrainBuild,
+  BrainBuildParams,
+  BrainCreateParams,
+  BrainCreateResponse,
+  BrainDetail,
+  BrainEditParams,
+  BrainEditResponse,
+  BrainFileChange,
+  BrainFileEntry,
+  BrainFilesParams,
+  BrainFilesResponse,
+  BrainListResponse,
+  BrainReadParams,
+  BrainReadResponse,
+  BrainRestoreParams,
+  BrainRestoreResponse,
+  BrainUpdateParams,
+  BrainVersion,
+  BrainVersionsResponse,
+  Brains,
+} from './resources/brains';
+import {
   Element,
   Folder,
   Method,
@@ -809,6 +832,7 @@ export class Graphor {
 
   static GraphorError = Errors.GraphorError;
   static FolderScopeNotAppliedError = Errors.FolderScopeNotAppliedError;
+  static BrainNotAppliedError = Errors.BrainNotAppliedError;
   static APIError = Errors.APIError;
   static APIConnectionError = Errors.APIConnectionError;
   static APIConnectionTimeoutError = Errors.APIConnectionTimeoutError;
@@ -825,12 +849,38 @@ export class Graphor {
   static toFile = Uploads.toFile;
 
   sources: API.Sources = new API.Sources(this);
+  brains: API.Brains = new API.Brains(this);
 }
 
 Graphor.Sources = Sources;
+Graphor.Brains = Brains;
 
 export declare namespace Graphor {
   export type RequestOptions = Opts.RequestOptions;
+
+  export {
+    Brains as Brains,
+    type Brain as Brain,
+    type BrainBuild as BrainBuild,
+    type BrainDetail as BrainDetail,
+    type BrainFileChange as BrainFileChange,
+    type BrainFileEntry as BrainFileEntry,
+    type BrainVersion as BrainVersion,
+    type BrainListResponse as BrainListResponse,
+    type BrainCreateResponse as BrainCreateResponse,
+    type BrainFilesResponse as BrainFilesResponse,
+    type BrainReadResponse as BrainReadResponse,
+    type BrainVersionsResponse as BrainVersionsResponse,
+    type BrainEditResponse as BrainEditResponse,
+    type BrainRestoreResponse as BrainRestoreResponse,
+    type BrainCreateParams as BrainCreateParams,
+    type BrainUpdateParams as BrainUpdateParams,
+    type BrainBuildParams as BrainBuildParams,
+    type BrainFilesParams as BrainFilesParams,
+    type BrainReadParams as BrainReadParams,
+    type BrainEditParams as BrainEditParams,
+    type BrainRestoreParams as BrainRestoreParams,
+  };
 
   export {
     Sources as Sources,

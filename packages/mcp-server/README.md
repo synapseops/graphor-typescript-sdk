@@ -84,25 +84,33 @@ claude mcp add graphor_mcp_api --env GRAPHOR_API_KEY="My API Key" -- npx -y grap
 
 ## Tools
 
-| Tool                  | Description                                                                 |
-| --------------------- | --------------------------------------------------------------------------- |
-| `ask`                 | Ask questions grounded on ingested sources, with citations                  |
-| `extract`             | Extract structured data using JSON Schema                                   |
-| `retrieve_chunks`     | Semantic search for relevant chunks                                         |
-| `ingest_file`         | Upload a local file (async, returns a `build_id`)                           |
-| `ingest_url`          | Ingest a web page (async, returns a `build_id`)                             |
-| `ingest_github`       | Ingest a GitHub repository (async, returns a `build_id`)                    |
-| `ingest_youtube`      | Ingest a YouTube video (async, returns a `build_id`)                        |
-| `get_build_status`    | Poll an ingestion build                                                     |
-| `list_sources`        | List ingested sources, or the sources of one folder                         |
-| `delete_source`       | Delete a source                                                             |
-| `reprocess`           | Re-process a source with a different strategy (async, returns a `build_id`) |
-| `get_elements`        | Get parsed elements of a source                                             |
-| `index_build`         | Index an existing build without re-parsing                                  |
-| `get_page_screenshot` | Render a page of a source as a PNG image                                    |
-| `list_folders`        | List the folders of the project                                             |
-| `create_folder`       | Create an empty folder                                                      |
-| `move_sources`        | Move sources to a folder                                                    |
+| Tool                    | Description                                                                 |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `ask`                   | Ask questions grounded on ingested sources, with citations                  |
+| `extract`               | Extract structured data using JSON Schema                                   |
+| `retrieve_chunks`       | Semantic search for relevant chunks                                         |
+| `ingest_file`           | Upload a local file (async, returns a `build_id`)                           |
+| `ingest_url`            | Ingest a web page (async, returns a `build_id`)                             |
+| `ingest_github`         | Ingest a GitHub repository (async, returns a `build_id`)                    |
+| `ingest_youtube`        | Ingest a YouTube video (async, returns a `build_id`)                        |
+| `get_build_status`      | Poll an ingestion build                                                     |
+| `list_sources`          | List ingested sources, or the sources of one folder                         |
+| `delete_source`         | Delete a source                                                             |
+| `reprocess`             | Re-process a source with a different strategy (async, returns a `build_id`) |
+| `get_elements`          | Get parsed elements of a source                                             |
+| `index_build`           | Index an existing build without re-parsing                                  |
+| `get_page_screenshot`   | Render a page of a source as a PNG image                                    |
+| `list_folders`          | List the folders of the project                                             |
+| `create_folder`         | Create an empty folder                                                      |
+| `move_sources`          | Move sources to a folder                                                    |
+| `list_brains`           | List the Brains of the project, with their builds                           |
+| `list_brain_files`      | List the files of a Brain                                                   |
+| `read_brain_file`       | Read a file of a Brain                                                      |
+| `create_brain`          | Create a Brain                                                              |
+| `build_brain`           | Start a build of a Brain                                                    |
+| `edit_brain`            | Change files of a Brain, as one new version                                 |
+| `restore_brain_version` | Bring back an earlier version of a Brain                                    |
+| `delete_brain`          | Delete a Brain, for good                                                    |
 
 A folder is a `/`-separated path such as `Contracts/2026`; `""` is the top level. The ingest tools take `folder`, `ask`, `extract` and `retrieve_chunks` take `folders` (every source at or below each folder; an empty list is no folder scope), and `list_sources` takes `folder` and `recursive` (`""` or `/` lists only the top level). Renaming, removing and deleting folders are not tools; use the SDK. When the API does not apply a folder parameter, the tool returns an error instead of a result that would cover the whole project.
 

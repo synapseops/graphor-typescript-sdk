@@ -19,6 +19,16 @@ import getPageScreenshotTool from './get-page-screenshot';
 import listFoldersTool from './list-folders';
 import createFolderTool from './create-folder';
 import moveSourcesTool from './move-sources';
+import {
+  listBrainsTool,
+  listBrainFilesTool,
+  readBrainFileTool,
+  createBrainTool,
+  buildBrainTool,
+  editBrainTool,
+  restoreBrainVersionTool,
+  deleteBrainTool,
+} from './brains';
 
 export {
   askTool,
@@ -41,6 +51,14 @@ export {
   listFoldersTool,
   createFolderTool,
   moveSourcesTool,
+  listBrainsTool,
+  listBrainFilesTool,
+  readBrainFileTool,
+  createBrainTool,
+  buildBrainTool,
+  editBrainTool,
+  restoreBrainVersionTool,
+  deleteBrainTool,
 };
 
 export const allTools: McpTool[] = [
@@ -61,6 +79,14 @@ export const allTools: McpTool[] = [
   listFoldersTool,
   createFolderTool,
   moveSourcesTool,
+  listBrainsTool,
+  listBrainFilesTool,
+  readBrainFileTool,
+  createBrainTool,
+  buildBrainTool,
+  editBrainTool,
+  restoreBrainVersionTool,
+  deleteBrainTool,
 ];
 
 /**

@@ -1,5 +1,6 @@
-import { McpTool, asTextContentResult } from '../types';
+import { HandlerContext, McpTool, asTextContentResult } from '../types';
 import { Graphor } from 'graphor';
+import { withBrainErrors } from '../brains';
 import { FOLDERS_SCOPE_DESCRIPTION, foldersInputError, withFolderCheck } from '../folders';
 
 const tool: McpTool = {
@@ -48,6 +49,12 @@ const tool: McpTool = {
           items: { type: 'string' },
           description: FOLDERS_SCOPE_DESCRIPTION,
         },
+        brain_id: {
+          type: 'string',
+          description:
+            "Answer with this Brain (from list_brains), a map of the project's sources. It covers the whole " +
+            'project: not together with file_ids, file_names, folders or output_schema.',
+        },
         include_citation_markup: {
           type: 'boolean',
           description:
@@ -69,9 +76,11 @@ const tool: McpTool = {
       required: ['question'],
     },
   },
-  handler: async (client: Graphor, args: Record<string, unknown> = {}) => {
+  handler: async (client: Graphor, args: Record<string, unknown> = {}, { signal }: HandlerContext = {}) => {
     const invalid = foldersInputError(args);
     if (invalid) return invalid;
+    // A model may fill an optional argument with an empty text.
+    const brainId = typeof args['brain_id'] === 'string' ? args['brain_id'].trim() : undefined;
     const params: Graphor.SourceAskParams = {
       question: args['question'] as string,
       ...(args['conversation_id'] != null && { conversation_id: args['conversation_id'] as string }),
@@ -79,6 +88,7 @@ const tool: McpTool = {
       ...(args['file_ids'] != null && { file_ids: args['file_ids'] as string[] }),
       ...(args['file_names'] != null && { file_names: args['file_names'] as string[] }),
       ...(args['folders'] != null && { folders: args['folders'] as string[] }),
+      ...(brainId && { brain_id: brainId }),
       ...(args['output_schema'] != null && {
         output_schema: args['output_schema'] as Record<string, unknown>,
       }),
@@ -90,7 +100,10 @@ const tool: McpTool = {
     if (args['include_citation_markup'] != null) {
       params.include_citation_markup = args['include_citation_markup'] as boolean;
     }
-    return withFolderCheck(async () => asTextContentResult(await client.sources.ask(params)));
+    // The signal stops the answer when the caller gives up: an abandoned one would go on to its end.
+    const ask = () =>
+      withFolderCheck(async () => asTextContentResult(await client.sources.ask(params, { signal })));
+    return brainId ? withBrainErrors(ask) : ask();
   },
 };
 

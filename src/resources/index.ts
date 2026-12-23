@@ -1,6 +1,29 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 export {
+  Brains,
+  type Brain,
+  type BrainBuild,
+  type BrainDetail,
+  type BrainFileChange,
+  type BrainFileEntry,
+  type BrainVersion,
+  type BrainListResponse,
+  type BrainCreateResponse,
+  type BrainFilesResponse,
+  type BrainReadResponse,
+  type BrainVersionsResponse,
+  type BrainEditResponse,
+  type BrainRestoreResponse,
+  type BrainCreateParams,
+  type BrainUpdateParams,
+  type BrainBuildParams,
+  type BrainFilesParams,
+  type BrainReadParams,
+  type BrainEditParams,
+  type BrainRestoreParams,
+} from './brains';
+export {
   Sources,
   type Element,
   type Folder,

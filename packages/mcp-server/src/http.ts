@@ -52,6 +52,9 @@ const post =
     // If we return null, we already set the authorization error.
     if (server === null) return;
     const transport = new StreamableHTTPServerTransport();
+    // Each request has a server of its own, so a cancellation sent in another request does not reach
+    // it: the connection's end is what stops the work. Closing the server aborts its calls.
+    res.on('close', () => void server.close().catch(() => {}));
     await server.connect(transport as any);
     await transport.handleRequest(req, res, req.body);
   };

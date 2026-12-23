@@ -28,6 +28,26 @@ export class FolderScopeNotAppliedError extends GraphorError {
   }
 }
 
+/**
+ * Thrown by `ask` instead of returning an answer when the API did not use the
+ * Brain that the call named: the answer does not carry its `brain_id`. It is
+ * never retried.
+ *
+ * The API has already answered: the turn was recorded in its conversation
+ * (`conversationId`, when the answer carried one). Repeat the question with
+ * `reset: true` or without a `conversation_id`.
+ */
+export class BrainNotAppliedError extends GraphorError {
+  readonly brainId: string;
+  readonly conversationId: string | undefined;
+
+  constructor(brainId: string, message: string, { conversationId }: { conversationId?: string } = {}) {
+    super(message);
+    this.brainId = brainId;
+    this.conversationId = conversationId;
+  }
+}
+
 export class APIError<
   TStatus extends number | undefined = number | undefined,
   THeaders extends Headers | undefined = Headers | undefined,

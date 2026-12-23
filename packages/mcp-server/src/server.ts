@@ -8,7 +8,7 @@ import {
 import { ClientOptions } from 'graphor';
 import Graphor from 'graphor';
 import { allTools, remoteUploadTools } from './tools';
-import { HandlerFunction, McpTool } from './types';
+import { HandlerContext, HandlerFunction, McpTool } from './types';
 
 export { ClientOptions } from 'graphor';
 
@@ -113,6 +113,10 @@ Ingesting a web page, GitHub or YouTube link that is already a source refreshes 
 - List one folder: \`list_sources\` with \`folder\`
 - Upload into a folder: pass \`folder\` to any ingest tool
 
+### 7. Use a Brain
+
+A Brain is a map of the project's sources, in Markdown. If \`list_brains\` is not empty, read its \`index.md\` with \`read_brain_file\` before you search. Its files cite \`source:<file_id>#p=<page>\`: check a fact there with \`get_elements\`. Or pass \`brain_id\` to \`ask\`. Change a Brain only when the user asks.
+
 ---
 
 ## Special Features
@@ -152,6 +156,14 @@ ${remoteUploads ? REMOTE_UPLOAD_METHODS : LOCAL_UPLOAD_METHODS}
 | \`list_folders\` | List the folders of the project |
 | \`create_folder\` | Create an empty folder |
 | \`move_sources\` | Move sources to a folder |
+| \`list_brains\` | List the Brains, with their builds |
+| \`list_brain_files\` | List the files of a Brain |
+| \`read_brain_file\` | Read a file of a Brain |
+| \`create_brain\` | Create a Brain |
+| \`build_brain\` | Start a build of a Brain (takes minutes) |
+| \`edit_brain\` | Change files of a Brain |
+| \`restore_brain_version\` | Bring back an earlier version of a Brain |
+| \`delete_brain\` | Delete a Brain, for good |
 `;
 }
 
@@ -159,7 +171,7 @@ export const newMcpServer = async (options: ServerOptions = {}) =>
   new McpServer(
     {
       name: 'graphor_api',
-      version: '0.28.0',
+      version: '0.29.0',
     },
     {
       instructions: getInstructions(options),
@@ -208,14 +220,14 @@ export async function initMcpServer(
     };
   });
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const { name, arguments: args } = request.params;
     const mcpTool = toolMap[name];
     if (!mcpTool) {
       throw new Error(`Unknown tool: ${name}`);
     }
 
-    return executeHandler(mcpTool.handler, client, args);
+    return executeHandler(mcpTool.handler, client, args, { signal: extra?.signal });
   });
 
   server.setRequestHandler(SetLevelRequestSchema, async (request) => {
@@ -256,8 +268,9 @@ export async function executeHandler(
   handler: HandlerFunction,
   client: Graphor,
   args: Record<string, unknown> | undefined,
+  context: HandlerContext = {},
 ) {
-  return await handler(client, args || {});
+  return await handler(client, args || {}, context);
 }
 
 export const readEnv = (env: string): string | undefined => {

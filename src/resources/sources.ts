@@ -14,6 +14,7 @@ import {
   isTopLevelFolder,
   refused,
 } from '../internal/folders';
+import { checkBrain, checkBrainID } from '../internal/brains';
 import { path } from '../internal/utils/path';
 
 export class Sources extends APIResource {
@@ -341,6 +342,9 @@ export class Sources extends APIResource {
    *   (`400` `chat.folder_scope_empty`); the top level, an invalid path, or
    *   `folders` together with `file_names` answers `422`. A value that is not an
    *   array is refused with `GraphorError` before anything is sent.
+   * - **brain_id** (str, optional): Answer with this Brain, a map of the project's
+   *   sources (`brains.list()`). It covers the whole project, so it can't be sent
+   *   with `file_ids`, `file_names`, `folders` or `output_schema` (`422`).
    * - **output_schema** (dict, optional): A JSON Schema for requesting structured
    *   output. When provided, the response includes a `structured_output` field
    *   validated against this schema and the `raw_json` produced by the model.
@@ -367,11 +371,19 @@ export class Sources extends APIResource {
    * status error. The checks run on `await` and `.withResponse()`;
    * `.asResponse()` returns the raw response unchecked.
    *
+   * With `brain_id`, the answer carries `brain_id` and `brain_version_id`. The same
+   * checks run: an answer without that `brain_id` throws `BrainNotAppliedError`.
+   *
    * **Error responses:**
    *
    * - `400` — `chat.folder_scope_empty`: a folder in `folders` holds no source.
+   * - `409` — `chat.brain_unavailable`: the Brain is not in this project, was never
+   *   built, or can't answer for this organization.
    * - `422` — Invalid input.
-   * - `503` — Temporarily unavailable.
+   * - `429` — `brain.turns_busy`: too many Brain answers at once; try again later.
+   *   `brain.daily_limit`: the organization reached its daily Brain limit.
+   * - `503` — Temporarily unavailable, or `chat.brain_load_failed`. A repeated
+   *   question without a `conversation_id` starts another conversation.
    * - `500` — Unexpected internal error while asking sources.
    *
    * @example
@@ -384,11 +396,16 @@ export class Sources extends APIResource {
   ask(body: SourceAskParams, options?: RequestOptions): APIPromise<SourceAskResponse> {
     try {
       checkFoldersType(body);
+      checkBrainID(body);
     } catch (error) {
       return refused(this._client, error);
     }
-    const request = this._client.post<SourceAskResponse>('/sources/ask-sources', { body, ...options });
-    return hasFolders(body) ? request._thenUnwrap(checkScoped<SourceAskResponse>(this._client)) : request;
+    let request = this._client.post<SourceAskResponse>('/sources/ask-sources', { body, ...options });
+    if (hasFolders(body)) request = request._thenUnwrap(checkScoped<SourceAskResponse>(this._client));
+    if (body.brain_id != null) {
+      request = request._thenUnwrap(checkBrain<SourceAskResponse>(this._client, body.brain_id));
+    }
+    return request;
   }
 
   /**
@@ -1295,6 +1312,16 @@ export interface SourceAskResponse {
   answer: string;
 
   /**
+   * The Brain the answer used; `null` when the request named none.
+   */
+  brain_id?: string | null;
+
+  /**
+   * The version of that Brain.
+   */
+  brain_version_id?: string | null;
+
+  /**
    * Structured citations extracted from the `[N]` markers in `answer`. When the
    * request includes `include_citation_images=true`, each entry carries a
    * base64-encoded PNG screenshot of the cited page in `image_base64`.
@@ -2037,6 +2064,12 @@ export interface SourceAskParams {
    * The natural-language question to ask about the sources
    */
   question: string;
+
+  /**
+   * Answer with this Brain, by its id (`brains.list()`). Not together with
+   * `file_ids`, `file_names`, `folders` or `output_schema`.
+   */
+  brain_id?: string | null;
 
   /**
    * Conversation identifier to maintain memory context across multiple turns

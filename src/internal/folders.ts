@@ -37,6 +37,19 @@ function isStreamedError(
   return Number.isInteger(body['status_code']) && body['detail'] != null;
 }
 
+/** Throws the status error of a late failure that the server streamed as a 200. */
+export function throwStreamedError(client: Graphor, data: unknown, props: APIResponseProps): void {
+  if (!isStreamedError(data)) return;
+  const status = data.status_code >= 400 ? data.status_code : 500;
+  // The real headers are those of a 200: the retry hint is in the body.
+  const headers = new Headers(props.response.headers);
+  headers.delete('retry-after');
+  if (typeof data.retry_after === 'number' && Number.isFinite(data.retry_after)) {
+    headers.set('retry-after', String(data.retry_after));
+  }
+  throw (client as any).makeStatusError(status, data, undefined, headers);
+}
+
 /**
  * Throws, without sending anything, when `folders` is given but is not an
  * array: a string or another value could not be checked against the echo.
@@ -77,16 +90,7 @@ export function checkListed<T>(parameter: string): (data: T) => T {
  */
 export function checkScoped<T>(client: Graphor): (data: T, props: APIResponseProps) => T {
   return (data: T, props: APIResponseProps) => {
-    if (isStreamedError(data)) {
-      const status = data.status_code >= 400 ? data.status_code : 500;
-      // The real headers are those of a 200: the retry hint is in the body.
-      const headers = new Headers(props.response.headers);
-      headers.delete('retry-after');
-      if (typeof data.retry_after === 'number' && Number.isFinite(data.retry_after)) {
-        headers.set('retry-after', String(data.retry_after));
-      }
-      throw (client as any).makeStatusError(status, data, undefined, headers);
-    }
+    throwStreamedError(client, data, props);
     const folders = (data as any)?.folders;
     if (!Array.isArray(folders) || folders.length === 0) {
       const conversationId = (data as any)?.conversation_id;
