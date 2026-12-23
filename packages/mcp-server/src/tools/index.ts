@@ -3,7 +3,9 @@ import type { McpTool } from '../types';
 import askTool from './ask';
 import extractTool from './extract';
 import retrieveChunksTool from './retrieve-chunks';
-import ingestFileTool from './ingest-file';
+import ingestFileTool, { remoteIngestFileTool } from './ingest-file';
+import createUploadTool from './create-upload';
+import finishUploadTool from './finish-upload';
 import ingestUrlTool from './ingest-url';
 import ingestGithubTool from './ingest-github';
 import ingestYoutubeTool from './ingest-youtube';
@@ -23,6 +25,9 @@ export {
   extractTool,
   retrieveChunksTool,
   ingestFileTool,
+  remoteIngestFileTool,
+  createUploadTool,
+  finishUploadTool,
   ingestUrlTool,
   ingestGithubTool,
   ingestYoutubeTool,
@@ -57,3 +62,11 @@ export const allTools: McpTool[] = [
   createFolderTool,
   moveSourcesTool,
 ];
+
+/**
+ * The tools of a server that cannot read the user's disk: `ingest_file` takes text only, and the
+ * agent uploads other files itself, with a short-lived address.
+ */
+export const remoteUploadTools: McpTool[] = allTools.flatMap((mcpTool) =>
+  mcpTool === ingestFileTool ? [remoteIngestFileTool, createUploadTool, finishUploadTool] : [mcpTool],
+);

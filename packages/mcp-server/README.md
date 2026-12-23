@@ -118,6 +118,23 @@ https://mcp.graphor.workers.dev/sse
 
 > Source code: [github.com/synapseops/graphor-mcp-server](https://github.com/synapseops/graphor-mcp-server)
 
+### Uploading a file from your computer
+
+The remote server cannot read your disk, so its tools differ from the local server's in one point: `ingest_file` takes text only (`file_content` and `file_name`), and two more tools let an agent with a terminal upload a file itself.
+
+| Tool            | Description                                                                          |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `create_upload` | Get a `curl` command with a one-time address for one file (`file_name`, `file_size`) |
+| `finish_upload` | Start the ingestion of the uploaded file (`upload_id`; async, returns a `build_id`)  |
+
+Ask your agent to send a file to Graphor: it calls `create_upload`, runs the command where the file is, and calls `finish_upload`. The command holds no API key. Its address works for 20 minutes, for one file of the declared size.
+
+- It needs an agent that can run shell commands where the file is, such as Claude Code or Cursor, on macOS or Linux with `curl`. Windows is not supported yet. A web app such as Claude.ai cannot send an attached file this way.
+- Read the path in the command before you approve it, and do not let your client run every `curl` command without asking: the server cannot check which file an agent uploads.
+- To limit the files an agent can send, use the local server with `GRAPHOR_MCP_FILE_ROOT`.
+
+A server of your own that uses `graphor-mcp/server` offers the same tools when `newMcpServer` and `initMcpServer` both get `remoteUploads: true`. The option is off by default, and the local server never turns it on.
+
 ### Web Apps (e.g. Claude.ai)
 
 Web-based AI clients like [Claude.ai](https://claude.ai) support remote MCP servers natively. Simply provide the SSE URL and authenticate through the OAuth flow in your browser.

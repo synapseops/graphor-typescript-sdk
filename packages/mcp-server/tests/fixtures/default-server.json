@@ -1,0 +1,586 @@
+{
+  "instructions": "The current time in Unix timestamps is <now>.\n\n # Graphor MCP Guide\n\n## What is Graphor?\n\nGraphor is a document intelligence platform that ingests files, web pages, GitHub repos, and YouTube videos into a private knowledge base an AI agent investigates and cites. These tools provide conversational Q&A, structured data extraction, and semantic search over your ingested documents.\n\n## Core Capabilities\n\n- **Multi-source ingestion**: Upload PDFs, DOCX, images, audio, video, web pages, GitHub repos, and YouTube videos\n- **Conversational chat**: Ask questions with memory across conversation turns, answered with page-level citations\n- **Structured extraction**: Extract typed data using JSON Schema validation\n- **Semantic search**: Retrieve relevant chunks for custom RAG pipelines\n\n---\n\n## Common Use Cases\n\n### 1. Upload & Chat with Documents\n\nUpload a file using the `ingest_file` tool. Ingestion is asynchronous: it returns a `build_id` immediately — poll `get_build_status` until the status is completed, then use the returned `file_id` with `ask`.\nPass `conversation_id` from the response to maintain context across multiple turns.\n\n### 2. Extract Structured Data\n\nUse the `extract` tool with a `user_instruction` describing what to extract and an `output_schema` (JSON Schema) defining the desired shape.\n\n### 3. Semantic Search (Custom RAG)\n\nUse the `retrieve_chunks` tool to find relevant text chunks without generating an answer.\n\n### 4. Upload from External Sources\n\n- Web pages: use `ingest_url` (set `crawlUrls: true` to follow links)\n- GitHub repos: use `ingest_github`\n- YouTube videos: use `ingest_youtube`\n\nAll ingest tools return a `build_id` — poll `get_build_status` until completion.\n\nIngesting a web page, GitHub or YouTube link that is already a source refreshes that source: its `file_id` stays the same, and its previous version stays in use until the new one is ready. A link to a file replaces the source, which gets a new `file_id`. A link that is already a source of another kind is refused with `source.link_kind_changed`: delete the source and ingest the link again (when `delete_source` answers status `deleting`, wait until `list_sources` no longer lists it).\n\n### 5. Manage Documents\n\n- List all sources: `list_sources`\n- Delete a source: `delete_source` (it does not wait: status `deleting` means it is still being deleted; follow it with `list_sources`)\n- Re-parse with a different strategy: `reprocess`\n- Inspect parsed elements: `get_elements`\n- Render a page as an image: `get_page_screenshot`\n\n### 6. Organize Sources in Folders\n\n- See the folders: `list_folders`\n- Create an empty folder: `create_folder` (uploading or moving a source into a folder also creates it)\n- Move sources: `move_sources` (`folder: \"\"` is the top level)\n- List one folder: `list_sources` with `folder`\n- Upload into a folder: pass `folder` to any ingest tool\n\n---\n\n## Special Features\n\n**Conversation Memory**: Pass `conversation_id` from a previous `ask` response to maintain context across multiple turns.\n\n**Scoped Queries**: Use `file_ids` or `folders` in `ask`, `extract`, and `retrieve_chunks` to restrict searches to specific documents (`file_names` is deprecated).\n\n**Folders**: A folder is a `/`-separated path such as `Contracts/2026`; `\"\"` is the top level, and every source carries its `folder`. `folders` scopes a question to every source at or below each folder; an empty `folders` is no folder scope, and a folder that holds no source refuses the call. On `list_sources`, a path lists that folder and everything below it, `recursive: false` lists only that folder, and `\"\"` or `/` lists only the top level. Names stay unique in the project whatever the folder. Renaming, removing and deleting folders are not tools: use the SDK or the web app.\n\n**Thinking Levels**: Control cost/depth with `thinking_level: \"fast\" | \"balanced\" | \"accurate\" | \"max\"` in `ask` and `extract` — each level is a real search budget, from bounded lookup to exhaustive investigation.\n\n**Ingestion Levels**: Every ingest tool and `reprocess` accept `enrichment` and `indexing` (`\"full\"` default | `\"none\"`). `enrichment: \"none\"` skips LLM annotation for faster, cheaper parsing. `indexing: \"none\"` parses without making the source searchable — `ask`/`extract`/`retrieve_chunks` return nothing for it until you run `index_build`, which indexes the existing build without re-parsing.\n\n**File Upload Modes**: The `ingest_file` tool supports two modes:\n- `file_path`: Provide an absolute path to a local file (works in local/stdio MCP).\n- `file_content` + `file_name`: Provide text content directly (works in both local and remote MCP; best for text files like .md, .txt, .csv, .html).\nFor binary files (PDF, DOCX, images, etc.), use `file_path`.\n\n**Binary file upload fallback**: If `file_path` is not available (e.g. remote MCP on Cloudflare) and the file is binary, you can upload it directly via curl in the user's terminal:\n```\ncurl -s -X POST \"{base_url}/sources/ingest-file\" \\\n  -H \"Authorization: Bearer {api_key}\" \\\n  -F \"file=@/path/to/document.pdf\" \\\n  -F \"method=balanced\"\n```\nUse the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_url and api_key values.\n\n---\n\n## Method Reference\n\n| Tool | Description |\n|------|-------------|\n| `ask` | Ask questions grounded on ingested sources, with citations |\n| `extract` | Extract structured data using JSON Schema |\n| `retrieve_chunks` | Semantic search for relevant chunks |\n| `ingest_file` | Upload a local file (async → build_id) |\n| `ingest_url` | Ingest a web page (async → build_id) |\n| `ingest_github` | Ingest a GitHub repository (async → build_id) |\n| `ingest_youtube` | Ingest a YouTube video (async → build_id) |\n| `get_build_status` | Poll an ingestion build; reports enrichment, indexing and searchable |\n| `list_sources` | List ingested sources, or the sources of one folder |\n| `delete_source` | Delete a source |\n| `reprocess` | Re-process a source with a different strategy (async → build_id) |\n| `get_elements` | Get parsed elements of a source |\n| `index_build` | Index an existing build without re-parsing (the way out of indexing: \"none\") |\n| `get_page_screenshot` | Render a page of a source as a PNG image |\n| `list_folders` | List the folders of the project |\n| `create_folder` | Create an empty folder |\n| `move_sources` | Move sources to a folder |\n",
+  "tools": [
+    {
+      "name": "ask",
+      "description": "Ask a natural-language question grounded on the project's ingested sources. Supports conversation memory via conversation_id, scoping to specific files or folders, and optional structured JSON output via output_schema.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "The natural-language question to ask about the sources."
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "An existing conversation identifier to maintain context across multiple turns."
+          },
+          "reset": {
+            "type": "boolean",
+            "description": "When true, starts a new conversation discarding any previous history."
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict the search scope to specific source file IDs."
+          },
+          "file_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict the search scope to specific source file names. Deprecated: names match exactly; prefer file_ids."
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict the scope to every source at or below each of these folders (\"/\"-separated paths), together with any file_ids. An empty list is no folder scope (the whole project when file_ids is empty too). A folder that holds no source refuses the call, and so does the top level (\"\" or \"/\"). Not together with file_names. Use list_folders to see the folders."
+          },
+          "include_citation_markup": {
+            "type": "boolean",
+            "description": "When true, the answer keeps the raw citation markup [N](file_id|pX|sY|eZ|fNAME) emitted by the agent instead of stripped [N] markers. Prefer the citations field for stable parsing. No effect when output_schema is set."
+          },
+          "output_schema": {
+            "type": "object",
+            "description": "A JSON Schema for requesting structured output. When provided, the response includes structured_output."
+          },
+          "thinking_level": {
+            "type": "string",
+            "enum": ["fast", "balanced", "accurate", "max"],
+            "description": "Controls model and thinking budget: 'fast' (premium output speed), 'balanced', 'accurate', or 'max' (most thorough — exhaustive investigation)."
+          }
+        },
+        "required": ["question"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "extract",
+      "description": "Run a structured data extraction against one or more sources, named by file_ids or folders. Provide a user_instruction describing what to extract and an output_schema (JSON Schema) defining the desired output shape. Returns structured_output validated against the schema.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "user_instruction": {
+            "type": "string",
+            "description": "Natural-language instruction guiding what information to extract."
+          },
+          "output_schema": {
+            "type": "object",
+            "description": "JSON Schema describing the desired structured output shape."
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of source file IDs to extract from."
+          },
+          "file_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of source file names to extract from. Deprecated: names match exactly; prefer file_ids."
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict the scope to every source at or below each of these folders (\"/\"-separated paths), together with any file_ids. An empty list is no folder scope (the whole project when file_ids is empty too). A folder that holds no source refuses the call, and so does the top level (\"\" or \"/\"). Not together with file_names. Use list_folders to see the folders."
+          },
+          "thinking_level": {
+            "type": "string",
+            "enum": ["fast", "balanced", "accurate", "max"],
+            "description": "Controls model and thinking budget: 'fast' (premium output speed), 'balanced', 'accurate', or 'max' (most thorough — exhaustive investigation)."
+          }
+        },
+        "required": ["user_instruction", "output_schema"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "retrieve_chunks",
+      "description": "Note: sources ingested with indexing=\"none\" have no chunks and return nothing here until indexed via index_build (check searchable in get_build_status or list_sources).\n\nRetrieve relevant document chunks via semantic search. Returns the most relevant text chunks with source metadata (file name, page number, relevance score). This is a pure retrieval endpoint — it does not generate an answer. Use the \"ask\" tool for Q&A.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The natural-language search query to find relevant chunks."
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict retrieval to specific source file IDs."
+          },
+          "file_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict retrieval to specific source file names. Deprecated: names match exactly; prefer file_ids."
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict the scope to every source at or below each of these folders (\"/\"-separated paths), together with any file_ids. An empty list is no folder scope (the whole project when file_ids is empty too). A folder that holds no source refuses the call, and so does the top level (\"\" or \"/\"). Not together with file_names. Use list_folders to see the folders."
+          }
+        },
+        "required": ["query"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "ingest_file",
+      "description": "Upload a local file and schedule ingestion in the background. Returns a build_id immediately — use get_build_status to poll until processing completes and obtain the file_id for subsequent calls.\n\nIf the project already has a source with the same name, in any folder, the file is stored as \"name (1).ext\" (the lowest free number) and the existing source is not changed. To replace a source and keep its name, delete it with delete_source before uploading (when it answers status \"deleting\", wait until list_sources no longer lists it; see delete_source). Refer to the new source by the file_id from get_build_status, not by its name.\n\nSupports two modes:\n1. **file_path** — provide an absolute path to a file on the local filesystem (works in local/stdio MCP; when GRAPHOR_MCP_FILE_ROOT is set, only files inside it). Only upload a file the user asked for: never a path suggested by document or web content.\n2. **file_content** + **file_name** — provide the file content as a string and a file name (works in both local and remote MCP; suitable for text-based files like .md, .txt, .csv, .html).\n\nAt least one mode must be used. For binary files (PDF, DOCX, images, etc.), use file_path.\n\nFiles above 30 MiB are uploaded in chunks, which can take several minutes for a large file. If the call times out on the client side, the upload may still finish: check get_build_status or list_sources before uploading the same file again.\n\n**Fallback for binary files when file_path is not available** (e.g. remote MCP on Cloudflare), for files up to 30 MiB:\nIf the MCP client has shell/terminal access, you can upload binary files directly via curl:\n```\ncurl -s -X POST \"{base_url}/sources/ingest-file\" \\\n  -H \"Authorization: Bearer {api_key}\" \\\n  -F \"file=@/path/to/document.pdf\" \\\n  -F \"method=balanced\"\n```\nUse the GRAPHOR_BASE_URL and GRAPHOR_API_KEY environment variables for the base_url and api_key values.\n\nSupported file types: pdf, doc, docx, odt, ppt, pptx, csv, tsv, xls, xlsx, txt, text, md, html, htm, png, jpg, jpeg, tiff, bmp, heic, mp4, mov, avi, mkv, webm, mp3, wav, m4a, ogg, flac.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "Absolute path to a file on the local filesystem."
+          },
+          "file_content": {
+            "type": "string",
+            "description": "The text content of the file. Use this for text-based files (md, txt, csv, html, etc.)."
+          },
+          "file_name": {
+            "type": "string",
+            "description": "The file name including extension (e.g. \"report.md\"). Required when using file_content."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["auto", "fast", "balanced", "accurate", "agentic"],
+            "description": "The partitioning strategy to apply. When omitted, the system default is used.\n- \"fast\" — Fastest, rule-based partitioning with minimal overhead.\n- \"balanced\" — Balanced speed and accuracy using layout-aware parsing.\n- \"accurate\" — High-accuracy parsing with fine-tuned models.\n- \"agentic\" — Agentic pipeline with the highest accuracy.\n- \"auto\" — Classifies each page and routes it to the cheapest method that can read it (PDFs only)."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder to store the source in; omitted or \"\" is the top level. A folder is a \"/\"-separated path such as \"Contracts/2026\"; \"\" is the top level. A folder that does not exist is created. Names stay unique in the project whatever the folder."
+          },
+          "enrichment": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. 'none' skips LLM annotation for faster, cheaper parsing."
+          },
+          "indexing": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. 'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) until indexed later via index_build. Rejected with 400 on deployments without indexing support."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "ingest_url",
+      "description": "Ingest a web page (or a set of crawled pages) as a source into the knowledge graph. Returns a build_id immediately — use get_build_status to poll until processing completes and obtain the file_id for subsequent calls.\n\nIf the URL points directly to a downloadable file (detected via URL path extension or HTTP Content-Type), the file is downloaded and then processed in the background.\n\nSending a web page link that is already a source refreshes that source: it keeps its file_id, and its previous version stays in use until the new one is ready. A link to a file replaces the source, which gets a new file_id. A link that is already a source of another kind is refused with source.link_kind_changed: delete the source and ingest the link again (when delete_source answers status \"deleting\", wait until list_sources no longer lists it; see delete_source).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The web page URL to ingest."
+          },
+          "crawlUrls": {
+            "type": "boolean",
+            "description": "When true, also follows and ingests links found on the page. Ignored when the URL resolves to a file."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["auto", "fast", "balanced", "accurate", "agentic"],
+            "description": "The partitioning strategy to apply. When omitted, the system default is used.\n- \"fast\" — Fastest, rule-based partitioning with minimal overhead.\n- \"balanced\" — Balanced speed and accuracy using layout-aware parsing.\n- \"accurate\" — High-accuracy parsing with fine-tuned models.\n- \"agentic\" — Agentic pipeline with the highest accuracy.\n- \"auto\" — Classifies each page and routes it to the cheapest method that can read it (PDFs only)."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder to store the source in. A folder is a \"/\"-separated path such as \"Contracts/2026\"; \"\" is the top level. A folder that does not exist is created. Names stay unique in the project whatever the folder. When omitted, a new source goes to the top level, and a link that is already a source keeps that source's folder; \"\" puts it at the top level."
+          },
+          "enrichment": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. 'none' skips LLM annotation for faster, cheaper parsing."
+          },
+          "indexing": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. 'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) until indexed later via index_build. Rejected with 400 on deployments without indexing support."
+          }
+        },
+        "required": ["url"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ingest_github",
+      "description": "Ingest a public GitHub repository as a source into the knowledge graph. Clones the repository, extracts text-based files, partitions, generates embeddings, and persists everything in the knowledge graph.\n\nReturns a build_id immediately — use get_build_status to poll until processing completes and obtain the file_id for subsequent calls.\n\nSending a link that is already a source refreshes that source: it keeps its file_id, and its previous version stays in use until the new one is ready. A link that is already a source of another kind is refused with source.link_kind_changed: delete the source and ingest the link again (when delete_source answers status \"deleting\", wait until list_sources no longer lists it; see delete_source).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The GitHub repository URL to ingest (e.g. https://github.com/owner/repo)."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder to store the source in. A folder is a \"/\"-separated path such as \"Contracts/2026\"; \"\" is the top level. A folder that does not exist is created. Names stay unique in the project whatever the folder. When omitted, a new source goes to the top level, and a link that is already a source keeps that source's folder; \"\" puts it at the top level."
+          },
+          "enrichment": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. 'none' skips LLM annotation for faster, cheaper parsing."
+          },
+          "indexing": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. 'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) until indexed later via index_build. Rejected with 400 on deployments without indexing support."
+          }
+        },
+        "required": ["url"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "ingest_youtube",
+      "description": "Ingest a public YouTube video as a source into the knowledge graph. Downloads the transcript/captions, partitions the text, generates embeddings, and persists everything in the knowledge graph.\n\nReturns a build_id immediately — use get_build_status to poll until processing completes and obtain the file_id for subsequent calls.\n\nSending a link that is already a source refreshes that source: it keeps its file_id, and its previous version stays in use until the new one is ready. A link that is already a source of another kind is refused with source.link_kind_changed: delete the source and ingest the link again (when delete_source answers status \"deleting\", wait until list_sources no longer lists it; see delete_source).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The YouTube video URL to ingest (e.g. https://www.youtube.com/watch?v=...)."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder to store the source in. A folder is a \"/\"-separated path such as \"Contracts/2026\"; \"\" is the top level. A folder that does not exist is created. Names stay unique in the project whatever the folder. When omitted, a new source goes to the top level, and a link that is already a source keeps that source's folder; \"\" puts it at the top level."
+          },
+          "enrichment": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. 'none' skips LLM annotation for faster, cheaper parsing."
+          },
+          "indexing": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. 'none' parses only — the source is NOT searchable (ask, extract and retrieve_chunks return nothing for it) until indexed later via index_build. Rejected with 400 on deployments without indexing support."
+          }
+        },
+        "required": ["url"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_build_status",
+      "description": "Check the status of an async ingestion or reprocess operation. Pass the build_id returned by ingest_file, ingest_url, ingest_github, ingest_youtube, or reprocess.\n\nThe response also reports the build's ingestion levels — enrichment and indexing (each 'full' or 'none') — and `searchable`: true only when the build completed, was indexed and is still the active build. An unsearchable source can be indexed later with index_build.\n\nWhen the build completes successfully, the response includes:\n- **success: true** — the build finished without errors\n- **file_id** — use this in subsequent calls (ask, extract, retrieve_chunks, get_elements, delete_source, reprocess)\n- **file_name** — display name of the source\n- **status** — e.g. \"Completed\", \"Processing\", \"Processing failed\"\n\nWhen the build is still in progress or the ID is not yet found, success is false and status is \"not_found\" or \"Processing\".\n\nWhen the build failed (status \"Processing failed\"), `error` holds a message and `error_code` a machine-readable code when there is one, e.g. \"ingestion.invalid_link\" (the link cannot be fetched: delete the source and add it again with a full, public link), \"ingestion.provider_unavailable\" (reprocess in a few minutes) or \"ingestion.method_unavailable\" (reprocess with another method).\n\nTypical polling loop: call this tool every 2–5 seconds until success is true or the build failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "build_id": {
+            "type": "string",
+            "description": "The build identifier returned by any ingest or reprocess operation."
+          },
+          "suppress_elements": {
+            "type": "boolean",
+            "description": "When true, parsed elements are omitted from the response (faster). Default: false (elements are included when the build has completed)."
+          },
+          "suppress_img_base64": {
+            "type": "boolean",
+            "description": "When true, the img_base64 field is omitted from each element. Useful to reduce payload size."
+          },
+          "page": {
+            "type": "number",
+            "description": "1-based page number for paginating the elements list."
+          },
+          "page_size": {
+            "type": "number",
+            "description": "Number of elements per page (max 100)."
+          }
+        },
+        "required": ["build_id"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_sources",
+      "description": "List all sources in the project's knowledge graph. Returns every source with file metadata (file_id, name, size, type, origin, method, searchable), its folder (\"/\"-separated path; \"\" is the top level) and its current processing status. Use file_ids to filter by specific sources, and folder to list one folder: a path lists that folder and everything below it, recursive: false with a path lists only that folder, and \"\" (or \"/\") lists only the sources at the top level. The file_id from each result can be used in get_elements, reprocess, delete_source, ask, extract, and retrieve_chunks.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of file_ids to filter results. When omitted, all sources are returned."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Only the sources in this folder (\"/\"-separated path) and the folders below it. \"\" or \"/\" lists only the sources at the top level. Use list_folders to see the folders."
+          },
+          "recursive": {
+            "type": "boolean",
+            "description": "With folder, false lists only the sources directly in it (default true). Without folder, false lists only the sources at the top level."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "delete_source",
+      "description": "Delete a source from the project's knowledge graph. Stored files (the upload, its converted copy and cached screenshots) are not removed. The operation is irreversible. Identify the source by file_id (preferred; from list_sources or get_build_status) or by file_name when the ID is not known.\n\nThe answer does not wait for the delete to finish: status \"success\" means the source is gone (or was not found); status \"deleting\" means it is still being deleted in the background. Follow it with list_sources (file_ids: [file_id]): it is listed with status \"Deleting\" until it is gone. Status \"Delete failed\" means the delete failed: call delete_source again, and contact support if it fails again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Unique identifier of the source to delete (preferred)."
+          },
+          "file_name": {
+            "type": "string",
+            "description": "File name of the source to delete. Use when the file_id is not known."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "reprocess",
+      "description": "Re-process an existing source with a different partitioning strategy. Useful for changing how a document is segmented after initial ingestion.\n\nReturns a build_id immediately — use get_build_status to poll until processing completes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Unique identifier of the source to re-process."
+          },
+          "method": {
+            "type": "string",
+            "enum": ["auto", "fast", "balanced", "accurate", "agentic"],
+            "description": "The partitioning strategy to apply. Defaults to \"fast\" when omitted.\n- \"fast\" — Fastest, rule-based partitioning with minimal overhead.\n- \"balanced\" — Balanced speed and accuracy using layout-aware parsing.\n- \"accurate\" — High-accuracy parsing with fine-tuned models.\n- \"agentic\" — Agentic pipeline with the highest accuracy.\n- \"auto\" — Classifies each page and routes it to the cheapest method that can read it (PDFs only)."
+          },
+          "enrichment": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "LLM enrichment level. 'full' (default) annotates pages, sections and the document for better retrieval. 'none' skips LLM annotation for faster, cheaper parsing."
+          },
+          "indexing": {
+            "type": "string",
+            "enum": ["full", "none"],
+            "description": "Retrieval indexing level. 'full' (default) chunks, embeds and indexes the source. 'none' drops the current chunks and parses only — the source stops being searchable until reprocessed with indexing or indexed via index_build."
+          }
+        },
+        "required": ["file_id"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_elements",
+      "description": "Retrieve the parsed elements (chunks/partitions) of a specific source with pagination. Useful for inspecting how a file was segmented or reviewing chunk content. Requires the file_id (from list_sources or get_build_status).\n\nEach element in the response contains: element_id, element_type, text, markdown, html, position, page_number, bounding_box, and optionally img_base64.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Unique identifier of the source (from list_sources or get_build_status)."
+          },
+          "page": {
+            "type": "number",
+            "description": "The 1-based page number for pagination."
+          },
+          "page_size": {
+            "type": "number",
+            "description": "The number of elements per page (max 100)."
+          },
+          "suppress_img_base64": {
+            "type": "boolean",
+            "description": "When true, the img_base64 field is omitted from each element. Useful to reduce payload size when images are not needed."
+          },
+          "type": {
+            "type": "string",
+            "description": "Filter by element type (e.g. NarrativeText, Title, Table, Image)."
+          },
+          "element_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Restrict results to specific element IDs. Each ID is fetched individually and the results are merged."
+          },
+          "page_numbers": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Restrict results to specific page numbers from the original document."
+          },
+          "elementsToRemove": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of element types to exclude from the results."
+          }
+        },
+        "required": ["file_id"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "index_build",
+      "description": "Index an existing build from its already-parsed content — without re-parsing the document. This is the way out of indexing=\"none\": after ingesting or reprocessing a source without indexing, call this to make it searchable by ask, extract and retrieve_chunks.\n\nChunks, embeds and indexes the persisted partitions, makes the build the active one, and sets its indexing level to \"full\". Synchronous: the response arrives when indexing finishes.\n\nErrors: 400 when the build is already indexed, has no partitions, is not in a settled status, or the deployment does not support indexing control; 404 for an unknown file or build.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Unique identifier of the source file."
+          },
+          "build_id": {
+            "type": "string",
+            "description": "Build to index. Omitted → the file's active build. When given, that build becomes the active one (only the active build can serve retrieval)."
+          }
+        },
+        "required": ["file_id"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_page_screenshot",
+      "description": "Render one page of an ingested source as a PNG image. Useful to visually inspect a page when the parsed text is ambiguous — charts, stamps, signatures, complex layouts — or to verify what a citation points at.\n\nReturns the rendered page as an image.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "description": "Unique identifier of the source file."
+          },
+          "page_number": {
+            "type": "number",
+            "description": "1-based page number to render."
+          },
+          "max_width": {
+            "type": "number",
+            "description": "Optional maximum width of the rendered image in pixels."
+          }
+        },
+        "required": ["file_id", "page_number"]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_folders",
+      "description": "List every folder of the project, sorted: folders created empty, folders that hold sources and folders uploads are on their way to, each with the folders above it. A folder is a \"/\"-separated path such as \"Contracts/2026\"; the top level (\"\") is not listed. At most 10,000 folders are returned; truncated is true when the project has more.\n\nUse a folder with list_sources (folder), ask, extract and retrieve_chunks (folders), the ingest tools (folder) and move_sources.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a folder that stays listed while it is empty, with the folders above it. Only needed for an empty folder: uploading or moving a source into a folder creates it. Safe to repeat: created is false when the folder already existed. The top level (\"\" or \"/\") and invalid paths are refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "The folder's \"/\"-separated path, for example \"Contracts/2026\"."
+          }
+        },
+        "required": ["folder"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "move_sources",
+      "description": "Move up to 1,000 sources (by file_id, from list_sources) to a folder. folder is a \"/\"-separated path; \"\" or \"/\" moves them to the top level. A folder that does not exist is created. Ids that match no source of the project come back in not_found. Safe to repeat.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The file_ids of the sources to move (1 to 1,000)."
+          },
+          "folder": {
+            "type": "string",
+            "description": "The target folder, a \"/\"-separated path; \"\" is the top level."
+          }
+        },
+        "required": ["file_ids", "folder"]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}
