@@ -159,7 +159,7 @@ export const newMcpServer = async (options: ServerOptions = {}) =>
   new McpServer(
     {
       name: 'graphor_api',
-      version: '0.27.0',
+      version: '0.28.0',
     },
     {
       instructions: getInstructions(options),
