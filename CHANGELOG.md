@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.28.0 (2026-12-23)
+
+Full Changelog: [v0.27.0...v0.28.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.27.0...v0.28.0)
+
+The `graphor` SDK itself is unchanged in this release. In the MCP server (`graphor-mcp`), the tools and instructions of the local server do not change either: the new tools are for servers that run away from the user's computer, such as Graphor's hosted one.
+
+### Features
+
+* MCP: a server that cannot read the user's disk can offer two new tools, `create_upload` and `finish_upload`. An agent with a terminal, such as Claude Code, uses them to upload a local file by itself: it gets a `curl` command with an address that works for 20 minutes for that one file, runs it, and starts the ingestion. The command holds no API key. macOS and Linux only for now.
+* MCP: `newMcpServer` and `initMcpServer` from `graphor-mcp/server` take `remoteUploads: true`, which turns these tools on. Pass it to both. With it, `ingest_file` takes text only (`file_content` and `file_name`). It is off by default.
+
+### Documentation
+
+* MCP README: a new "Uploading a file from your computer" section
+* API keys start with `grlm-`
+
 ## 0.27.0 (2026-12-04)
 
 Full Changelog: [v0.26.0...v0.27.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.26.0...v0.27.0)
