@@ -11,7 +11,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'delete_source',
-    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    annotations: {
+      title: 'Delete a source',
+      readOnlyHint: false,
+      destructiveHint: true,
+      openWorldHint: false,
+    },
     description:
       "Delete a source from the project's knowledge graph. Stored files (the upload, its " +
       'converted copy and cached screenshots) are not removed. The operation is irreversible. ' +

@@ -94,8 +94,7 @@ async function connect(
   return client;
 }
 
-const instructionsOf = (client: Client) =>
-  client.getInstructions()!.replace(/timestamps is \d+\./, 'timestamps is <now>.');
+const instructionsOf = (client: Client) => client.getInstructions()!;
 
 describe('without remoteUploads', () => {
   test.each([['no options', undefined] as const, ['the option off', { remoteUploads: false }] as const])(
@@ -108,6 +107,65 @@ describe('without remoteUploads', () => {
       await client.close();
     },
   );
+});
+
+test.each([[false], [true]])(
+  'every tool has a title and says what it changes (remoteUploads %s)',
+  async (remoteUploads) => {
+    const client = await connect({ remoteUploads });
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(20);
+    const titles = tools.map((t) => t.annotations?.title);
+    expect(new Set(titles).size).toBe(tools.length);
+    for (const { name, annotations } of tools) {
+      expect({ name, title: annotations?.title }).toEqual({
+        name,
+        title: expect.stringMatching(/^[A-Z].{3,40}$/),
+      });
+      for (const hint of ['readOnlyHint', 'destructiveHint', 'openWorldHint'] as const) {
+        expect({ name, hint, value: annotations?.[hint] }).toEqual({
+          name,
+          hint,
+          value: expect.any(Boolean),
+        });
+      }
+      if (annotations?.readOnlyHint)
+        expect({ name, destructive: annotations.destructiveHint }).toEqual({ name, destructive: false });
+    }
+    await client.close();
+  },
+);
+
+test('the instructions are the same at every start and begin with where to start', async () => {
+  const [one, two] = [await connect({}), await connect({})];
+  expect(one.getInstructions()).toBe(two.getInstructions());
+  const start = one.getInstructions()!.slice(0, 512);
+  for (const tool of ['ask', 'extract', 'retrieve_chunks', 'list_sources'])
+    expect(start).toContain('`' + tool + '`');
+  await Promise.all([one.close(), two.close()]);
+});
+
+test.each([
+  [false, 'local'],
+  [true, 'remote'],
+])('the API is told who is calling (remoteUploads %s)', async (remoteUploads, where) => {
+  const seen: string[] = [];
+  const client = await connect(
+    { remoteUploads },
+    {
+      apiKey: 'test-key',
+      fetch: async (_url: any, init: any) => {
+        seen.push(new Headers(init.headers).get('x-graphor-client') ?? 'none');
+        return json([]);
+      },
+    },
+  );
+  await client.callTool({ name: 'list_sources', arguments: {} });
+  expect(seen).toEqual([
+    expect.stringMatching(new RegExp(`^graphor-mcp/\\d+\\.\\d+\\.\\d+ \\(${where}\\)$`)),
+  ]);
+  expect(seen[0]).toContain(client.getServerVersion()!.version);
+  await client.close();
 });
 
 describe('with remoteUploads', () => {

@@ -12,7 +12,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'list_sources',
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { title: 'List sources', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description:
       "List all sources in the project's knowledge graph. " +
       'Returns every source with file metadata (file_id, name, size, type, origin, method, searchable), ' +

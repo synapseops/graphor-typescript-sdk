@@ -157,7 +157,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'ingest_file',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    annotations: { title: 'Add a file', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     description:
       'Upload a local file and schedule ingestion in the background. ' +
       'Returns a build_id immediately — use get_build_status to poll until processing completes ' +

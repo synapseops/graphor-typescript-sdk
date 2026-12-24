@@ -11,7 +11,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'get_elements',
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: {
+      title: 'Read the elements of a source',
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       'Retrieve the parsed elements (chunks/partitions) of a specific source with pagination. ' +
       'Useful for inspecting how a file was segmented or reviewing chunk content. ' +

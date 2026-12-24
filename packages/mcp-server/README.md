@@ -116,12 +116,12 @@ A folder is a `/`-separated path such as `Contracts/2026`; `""` is the top level
 
 ## Remote Server
 
-Graphor provides a hosted remote MCP server, ideal for web-based AI applications and agentic workflows that cannot run local `npx` processes. The remote server uses **OAuth** for authentication — a browser window will open for you to log in when connecting for the first time.
+Graphor provides a hosted remote MCP server, ideal for web-based AI applications and agentic workflows that cannot run local `npx` processes. The first time you connect, a browser window opens for you to approve the connection. It asks for a Graphor API key, once; your AI application never sees it.
 
 **Remote server URL:**
 
 ```
-https://mcp.graphor.workers.dev/sse
+https://mcp.graphor.workers.dev/mcp
 ```
 
 > Source code: [github.com/synapseops/graphor-mcp-server](https://github.com/synapseops/graphor-mcp-server)
@@ -145,15 +145,15 @@ A server of your own that uses `graphor-mcp/server` offers the same tools when `
 
 ### Web Apps (e.g. Claude.ai)
 
-Web-based AI clients like [Claude.ai](https://claude.ai) support remote MCP servers natively. Simply provide the SSE URL and authenticate through the OAuth flow in your browser.
+Web-based AI clients like [Claude.ai](https://claude.ai) support remote MCP servers natively. Simply provide the server URL and authenticate through the OAuth flow in your browser.
 
 In Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in the **Name** (e.g. "Graphor") and the **Remote MCP server URL**:
 
 ```
-https://mcp.graphor.workers.dev/sse
+https://mcp.graphor.workers.dev/mcp
 ```
 
-You will be redirected to a login page to authorize access. Once authenticated, the Graphor tools will be available in your conversations.
+A page asks you to approve the connection and for your Graphor API key. After that, the Graphor tools will be available in your conversations.
 
 ### Desktop Clients (e.g. Claude Desktop)
 
@@ -164,19 +164,19 @@ Desktop clients that don't natively support remote MCP servers can connect using
   "mcpServers": {
     "graphor_api": {
       "command": "npx",
-      "args": ["mcp-remote", "https://mcp.graphor.workers.dev/sse"]
+      "args": ["mcp-remote", "https://mcp.graphor.workers.dev/mcp"]
     }
   }
 }
 ```
 
-When you launch the client, a browser window will open for you to log in through the OAuth flow. After authenticating, the tools will be available.
+When you launch the client, a browser window will open for you to approve the connection. After that, the tools will be available.
 
 > If you run into issues, try clearing the auth cache: `rm -rf ~/.mcp-auth`
 
 ### Agentic Workflows (e.g. LangChain, CrewAI)
 
-For agentic frameworks that support MCP tool integration, connect to the remote server using `mcp-remote` as an SSE proxy to handle the OAuth flow.
+For agentic frameworks that support MCP tool integration, connect to the remote server over Streamable HTTP. A framework without an OAuth flow of its own can go through `mcp-remote`.
 
 **LangChain (Python):**
 
@@ -186,8 +186,8 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 async with MultiServerMCPClient(
     {
         "graphor": {
-            "url": "https://mcp.graphor.workers.dev/sse",
-            "transport": "sse",
+            "url": "https://mcp.graphor.workers.dev/mcp",
+            "transport": "streamable_http",
         }
     }
 ) as client:
@@ -202,8 +202,8 @@ import { MultiServerMCPClient } from '@langchain/mcp-adapters';
 
 const client = new MultiServerMCPClient({
   graphor: {
-    url: 'https://mcp.graphor.workers.dev/sse',
-    transport: 'sse',
+    url: 'https://mcp.graphor.workers.dev/mcp',
+    transport: 'http',
   },
 });
 

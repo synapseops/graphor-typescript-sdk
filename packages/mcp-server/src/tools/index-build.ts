@@ -11,7 +11,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'index_build',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    annotations: {
+      title: 'Index a build',
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       'Index an existing build from its already-parsed content — without re-parsing the document. ' +
       'This is the way out of indexing="none": after ingesting or reprocessing a source without indexing, ' +
