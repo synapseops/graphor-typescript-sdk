@@ -473,16 +473,16 @@ Or manually add it to your MCP client's configuration:
 
 ### Remote MCP Server (Web Apps & Agentic Workflows)
 
-For web-based AI clients (e.g. [Claude.ai](https://claude.ai)) or agentic frameworks (e.g. LangChain, CrewAI) that cannot run local `npx` processes, use the hosted remote MCP server. Authentication is handled via **OAuth** — a browser window will open for you to log in.
+For web-based AI clients (e.g. [Claude.ai](https://claude.ai)) or agentic frameworks (e.g. LangChain, CrewAI) that cannot run local `npx` processes, use the hosted remote MCP server. A browser window opens for you to approve the connection. It asks for a Graphor API key, once; your AI application never sees it.
 
 ```
-https://mcp.graphor.workers.dev/sse
+https://mcp.graphor.workers.dev/mcp
 ```
 
-**Web apps (e.g. Claude.ai)** — in Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in the name and the remote MCP server URL. You will be redirected to log in through the OAuth flow:
+**Web apps (e.g. Claude.ai)** — in Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in the name and the remote MCP server URL. A page asks you to approve the connection and for your Graphor API key:
 
 ```
-https://mcp.graphor.workers.dev/sse
+https://mcp.graphor.workers.dev/mcp
 ```
 
 **Desktop clients (e.g. Claude Desktop)** — use [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) as a local proxy:
@@ -492,21 +492,21 @@ https://mcp.graphor.workers.dev/sse
   "mcpServers": {
     "graphor_api": {
       "command": "npx",
-      "args": ["mcp-remote", "https://mcp.graphor.workers.dev/sse"]
+      "args": ["mcp-remote", "https://mcp.graphor.workers.dev/mcp"]
     }
   }
 }
 ```
 
-**Agentic workflows (e.g. LangChain)** — connect via SSE transport:
+**Agentic workflows (e.g. LangChain)** — connect over Streamable HTTP:
 
 ```typescript
 import { MultiServerMCPClient } from '@langchain/mcp-adapters';
 
 const client = new MultiServerMCPClient({
   graphor: {
-    url: 'https://mcp.graphor.workers.dev/sse',
-    transport: 'sse',
+    url: 'https://mcp.graphor.workers.dev/mcp',
+    transport: 'http',
   },
 });
 

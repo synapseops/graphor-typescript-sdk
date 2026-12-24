@@ -12,7 +12,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'ingest_url',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: {
+      title: 'Add a web page',
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: true,
+    },
     description:
       'Ingest a web page (or a set of crawled pages) as a source into the knowledge graph. ' +
       'Returns a build_id immediately — use get_build_status to poll until processing completes ' +

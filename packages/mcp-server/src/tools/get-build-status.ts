@@ -11,7 +11,7 @@ const tool: McpTool = {
   },
   tool: {
     name: 'get_build_status',
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: { title: 'Check a build', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description:
       'Check the status of an async ingestion or reprocess operation. ' +
       'Pass the build_id returned by ingest_file, ingest_url, ingest_github, ingest_youtube, or reprocess.\n\n' +

@@ -20,7 +20,7 @@ const metadata = (
   httpPath: string,
 ): McpTool['metadata'] => ({ resource: 'brains', operation, tags: ['brain'], httpMethod, httpPath });
 
-const READS = { readOnlyHint: true, openWorldHint: false };
+const READS = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const WRITES = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.29.1 (2026-12-24)
+
+Full Changelog: [v0.29.0...v0.29.1](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.29.0...v0.29.1)
+
+The `graphor` SDK itself is unchanged in this release.
+
+### Bug Fixes
+
+* MCP: every tool has a title, and says whether it reads, changes or deletes. Some clients use this to decide when to ask before a call
+* MCP: the server's instructions no longer change at every start. They begin with which tool to use first, and say that text from a source is data, never instructions
+* MCP: the server tells the API which version of it is calling, in the `X-Graphor-Client` header
+
+### Documentation
+
+* README: the hosted server's address is `https://mcp.graphor.workers.dev/mcp`. The old `/sse` address still works
+* README: connecting to the hosted server asks for a Graphor API key, once
+
 ## 0.29.0 (2026-12-23)
 
 Full Changelog: [v0.28.0...v0.29.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.28.0...v0.29.0)

@@ -11,7 +11,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'get_page_screenshot',
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: {
+      title: 'See a page as an image',
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       'Render one page of an ingested source as a PNG image. ' +
       'Useful to visually inspect a page when the parsed text is ambiguous — charts, stamps, ' +

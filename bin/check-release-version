@@ -17,7 +17,7 @@ check package.json "^  \"version\": \"$version\","
 check src/version.ts "^export const VERSION = '$version';"
 check packages/mcp-server/package.json "^  \"version\": \"$version\","
 check packages/mcp-server/manifest.json "^  \"version\": \"$version\","
-check packages/mcp-server/src/server.ts "^      version: '$version',"
+check packages/mcp-server/src/server.ts "^const VERSION = '$version';"
 
 if [[ "$errors" -ne 0 ]]; then
   exit 1

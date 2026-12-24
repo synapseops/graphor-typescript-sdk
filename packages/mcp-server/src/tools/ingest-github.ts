@@ -12,7 +12,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'ingest_github',
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    annotations: {
+      title: 'Add a GitHub repository',
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: true,
+    },
     description:
       'Ingest a public GitHub repository as a source into the knowledge graph. ' +
       'Clones the repository, extracts text-based files, partitions, generates embeddings, ' +

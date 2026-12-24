@@ -13,7 +13,12 @@ const tool: McpTool = {
   },
   tool: {
     name: 'ask',
-    annotations: { readOnlyHint: true, openWorldHint: false },
+    annotations: {
+      title: 'Ask a question',
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     description:
       "Ask a natural-language question grounded on the project's ingested sources. " +
       'Supports conversation memory via conversation_id, scoping to specific files or folders, ' +
