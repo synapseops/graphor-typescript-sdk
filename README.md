@@ -473,13 +473,13 @@ Or manually add it to your MCP client's configuration:
 
 ### Remote MCP Server (Web Apps & Agentic Workflows)
 
-For web-based AI clients (e.g. [Claude.ai](https://claude.ai)) or agentic frameworks (e.g. LangChain, CrewAI) that cannot run local `npx` processes, use the hosted remote MCP server. A browser window opens for you to approve the connection. It asks for a Graphor API key, once; your AI application never sees it.
+For web-based AI clients (e.g. [Claude.ai](https://claude.ai)) or agentic frameworks (e.g. LangChain, CrewAI) that cannot run local `npx` processes, use the hosted remote MCP server. A browser window opens the first time: you sign in to Graphor and choose the projects to share, and whether the application may change them. Your AI application never sees your password or an API key. You can see and end each connection in your Graphor account, under **Connected apps**. The same page also takes an API key, if you prefer.
 
 ```
 https://mcp.graphor.workers.dev/mcp
 ```
 
-**Web apps (e.g. Claude.ai)** — in Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in the name and the remote MCP server URL. A page asks you to approve the connection and for your Graphor API key:
+**Web apps (e.g. Claude.ai)** — in Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in the name and the remote MCP server URL. A page asks you to approve the connection. Continue with Graphor, sign in, and choose what to share:
 
 ```
 https://mcp.graphor.workers.dev/mcp

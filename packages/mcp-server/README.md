@@ -116,7 +116,7 @@ A folder is a `/`-separated path such as `Contracts/2026`; `""` is the top level
 
 ## Remote Server
 
-Graphor provides a hosted remote MCP server, ideal for web-based AI applications and agentic workflows that cannot run local `npx` processes. The first time you connect, a browser window opens for you to approve the connection. It asks for a Graphor API key, once; your AI application never sees it.
+Graphor provides a hosted remote MCP server, ideal for web-based AI applications and agentic workflows that cannot run local `npx` processes. The first time you connect, a browser window opens: you sign in to Graphor and choose the projects to share, and whether the application may change them. Your AI application never sees your password or an API key. You can see and end each connection in your Graphor account, under **Connected apps**. The same page also takes an API key, if you prefer.
 
 **Remote server URL:**
 
@@ -153,7 +153,7 @@ In Claude.ai, go to **Settings > Connectors > Add custom connector**, fill in th
 https://mcp.graphor.workers.dev/mcp
 ```
 
-A page asks you to approve the connection and for your Graphor API key. After that, the Graphor tools will be available in your conversations.
+A page asks you to approve the connection. Continue with Graphor, sign in, and choose what to share. After that, the Graphor tools will be available in your conversations.
 
 ### Desktop Clients (e.g. Claude Desktop)
 
