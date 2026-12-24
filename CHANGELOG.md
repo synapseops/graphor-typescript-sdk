@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 (2026-12-24)
+
+Full Changelog: [v0.29.1...v0.30.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.29.1...v0.30.0)
+
+### Features
+
+* **mcp:** options for a hosted server whose users connect with their account: `projects: 'several'` adds `list_projects` and a `project_id` to every tool, `access: 'read'` lists only the tools that change nothing, and `onConnectionEnded` tells the server that the user ended the connection. The local server does not change.
+
 ## 0.29.1 (2026-12-24)
 
 Full Changelog: [v0.29.0...v0.29.1](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.29.0...v0.29.1)
