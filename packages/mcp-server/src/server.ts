@@ -1,10 +1,4 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-  SetLevelRequestSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import { McpServer, Server } from '@modelcontextprotocol/server';
 import { ClientOptions } from 'graphor';
 import Graphor from 'graphor';
 import {
@@ -22,7 +16,7 @@ import { asErrorResult, HandlerContext, HandlerFunction, McpTool } from './types
 
 export { ClientOptions } from 'graphor';
 
-const VERSION = '0.30.0';
+const VERSION = '0.31.0';
 
 export type ServerOptions = {
   /**
@@ -212,7 +206,8 @@ export const newMcpServer = async (options: ServerOptions = {}) =>
     },
     {
       instructions: getInstructions(options),
-      capabilities: { tools: {}, logging: {} },
+      // The list never changes while a server runs: a client has nothing to wait for.
+      capabilities: { tools: { listChanged: false } },
     },
   );
 
@@ -230,20 +225,10 @@ export async function initMcpServer(
 ) {
   const server = params.server instanceof McpServer ? params.server.server : params.server;
 
-  const logAtLevel =
-    (level: 'debug' | 'info' | 'warning' | 'error') =>
-    (message: string, ...rest: unknown[]) => {
-      void server.sendLoggingMessage({
-        level,
-        data: { message, rest },
-      });
-    };
-  const logger = {
-    debug: logAtLevel('debug'),
-    info: logAtLevel('info'),
-    warn: logAtLevel('warning'),
-    error: logAtLevel('error'),
-  };
+  // The protocol sends no log messages to the client any more. Over stdio, standard output carries
+  // the protocol, so every level goes to standard error.
+  const log = (message: string, ...rest: unknown[]) => console.error(message, ...rest);
+  const logger = { debug: log, info: log, warn: log, error: log };
 
   const headers = {
     ...params.clientOptions?.defaultHeaders,
@@ -251,7 +236,7 @@ export async function initMcpServer(
     'X-Graphor-Client': `graphor-mcp/${VERSION} (${params.remoteUploads ? 'remote' : 'local'})`,
   };
   const fetch = params.clientOptions?.fetch ?? globalThis.fetch.bind(globalThis);
-  let client = new Graphor({ logger, ...params.clientOptions, defaultHeaders: headers });
+  const client = new Graphor({ logger, ...params.clientOptions, defaultHeaders: headers });
   let ended: ConnectionRefusal | undefined;
 
   const several = params.projects === 'several';
@@ -260,13 +245,13 @@ export async function initMcpServer(
   const providedTools = selectTools(params);
   const toolMap = Object.fromEntries(providedTools.map((mcpTool) => [mcpTool.tool.name, mcpTool]));
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
+  server.setRequestHandler('tools/list', async () => {
     return {
       tools: providedTools.map((mcpTool) => mcpTool.tool),
     };
   });
 
-  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+  server.setRequestHandler('tools/call', async (request, ctx) => {
     const { name, arguments: args } = request.params;
     const mcpTool = toolMap[name];
     if (!mcpTool) {
@@ -276,7 +261,7 @@ export async function initMcpServer(
     // An ended connection never works again: no call is made for it.
     if (ended) return asErrorResult(ended.message);
 
-    const signal = extra?.signal;
+    const signal = ctx.mcpReq.signal;
     let refusal: ConnectionRefusal | undefined;
     const watched = watchRefusals(fetch, (seen, isEnd) => {
       refusal = seen;
@@ -312,29 +297,6 @@ export async function initMcpServer(
     function refusalOr<T>(result: T) {
       return refusal ? asErrorResult(refusal.message) : result;
     }
-  });
-
-  server.setRequestHandler(SetLevelRequestSchema, async (request) => {
-    const { level } = request.params;
-    switch (level) {
-      case 'debug':
-        client = client.withOptions({ logLevel: 'debug' });
-        break;
-      case 'info':
-        client = client.withOptions({ logLevel: 'info' });
-        break;
-      case 'notice':
-      case 'warning':
-        client = client.withOptions({ logLevel: 'warn' });
-        break;
-      case 'error':
-        client = client.withOptions({ logLevel: 'error' });
-        break;
-      default:
-        client = client.withOptions({ logLevel: 'off' });
-        break;
-    }
-    return {};
   });
 }
 

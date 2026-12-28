@@ -1,4 +1,4 @@
-import { McpTool, asTextContentResult } from '../types';
+import { HandlerContext, McpTool, asTextContentResult } from '../types';
 import { Graphor } from 'graphor';
 import { FOLDERS_SCOPE_DESCRIPTION, foldersInputError, withFolderCheck } from '../folders';
 
@@ -59,7 +59,7 @@ const tool: McpTool = {
       required: ['user_instruction', 'output_schema'],
     },
   },
-  handler: async (client: Graphor, args: Record<string, unknown> = {}) => {
+  handler: async (client: Graphor, args: Record<string, unknown> = {}, { signal }: HandlerContext = {}) => {
     const invalid = foldersInputError(args);
     if (invalid) return invalid;
     const params: Graphor.SourceExtractParams = {
@@ -73,7 +73,8 @@ const tool: McpTool = {
       }),
     };
 
-    return withFolderCheck(async () => asTextContentResult(await client.sources.extract(params)));
+    // The signal stops the extraction when the caller gives up: an abandoned one would go on to its end.
+    return withFolderCheck(async () => asTextContentResult(await client.sources.extract(params, { signal })));
   },
 };
 

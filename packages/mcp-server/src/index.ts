@@ -3,10 +3,9 @@
 import { selectTools } from './server';
 import { parseCLIOptions } from './options';
 import { launchStdioServer } from './stdio';
-import { launchStreamableHTTPServer } from './http';
 
 async function main() {
-  const options = parseOptionsOrError();
+  parseOptionsOrError();
 
   const selectedTools = selectTools();
 
@@ -15,19 +14,7 @@ async function main() {
     selectedTools.map((e) => e.tool.name),
   );
 
-  switch (options.transport) {
-    case 'stdio':
-      await launchStdioServer();
-      break;
-    case 'http':
-      await launchStreamableHTTPServer({
-        debug: options.debug,
-        port: options.port,
-        host: options.host,
-        socket: options.socket,
-      });
-      break;
-  }
+  await launchStdioServer();
 }
 
 if (require.main === module) {
@@ -41,7 +28,7 @@ function parseOptionsOrError() {
   try {
     return parseCLIOptions();
   } catch (error) {
-    console.error('Error parsing options:', error);
+    console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   }
 }

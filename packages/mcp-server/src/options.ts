@@ -1,46 +1,20 @@
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
-export type CLIOptions = {
-  debug: boolean;
-  transport: 'stdio' | 'http';
-  port: number | undefined;
-  host: string;
-  socket: string | undefined;
-};
+const NO_HTTP =
+  'The HTTP mode ended in version 0.31. Connect to the hosted server at https://mcp.graphor.workers.dev/mcp, ' +
+  'or run this package without --transport, over stdio.';
 
-export function parseCLIOptions(): CLIOptions {
-  const opts = yargs(hideBin(process.argv))
-    .option('debug', { type: 'boolean', description: 'Enable debug logging' })
-    .option('port', {
-      type: 'number',
-      default: 3000,
-      description: 'Port to serve on if using http transport',
-    })
-    .option('host', {
-      type: 'string',
-      default: '127.0.0.1',
-      description:
-        'Address to bind to if using http transport. Defaults to the loopback address; set it to another address only behind your own authentication and TLS.',
-    })
-    .option('socket', { type: 'string', description: 'Unix socket to serve on if using http transport' })
-    .option('transport', {
-      type: 'string',
-      choices: ['stdio', 'http'],
-      default: 'stdio',
-      description: 'What transport to use; stdio for local servers or http for remote servers',
-    })
+/** The server has one transport, stdio. The option stays so that configurations that name it go on working. */
+export function parseCLIOptions(): { transport: 'stdio' } {
+  const { transport } = yargs(hideBin(process.argv))
+    .option('transport', { type: 'string', default: 'stdio', description: 'What transport to use: stdio' })
     .env('MCP_SERVER')
     .version(true)
-    .help();
+    .help()
+    .parseSync();
 
-  const argv = opts.parseSync();
-
-  return {
-    debug: !!argv.debug,
-    transport: argv.transport as 'stdio' | 'http',
-    port: argv.port,
-    host: argv.host,
-    socket: argv.socket,
-  };
+  if (transport === 'http') throw new Error(NO_HTTP);
+  if (transport !== 'stdio') throw new Error(`Unknown transport: ${transport}. Use stdio.`);
+  return { transport };
 }

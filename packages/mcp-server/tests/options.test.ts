@@ -10,43 +10,21 @@ const mockArgv = (args: string[]) => {
 };
 
 describe('parseCLIOptions', () => {
-  it('default parsing should be stdio', () => {
-    const cleanup = mockArgv([]);
-
-    const result = parseCLIOptions();
-
-    expect(result.transport).toBe('stdio');
-    expect(result.debug).toBe(false);
-
+  it.each([[[]], [['--transport=stdio']], [['--transport', 'stdio', '--debug']]])('%j is stdio', (args) => {
+    const cleanup = mockArgv(args as string[]);
+    expect(parseCLIOptions()).toEqual({ transport: 'stdio' });
     cleanup();
   });
 
-  it('using http transport with a port', () => {
+  it('says where to go instead of the HTTP mode', () => {
     const cleanup = mockArgv(['--transport=http', '--port=2222']);
-
-    const result = parseCLIOptions();
-
-    expect(result.transport).toBe('http');
-    expect(result.port).toBe(2222);
+    expect(() => parseCLIOptions()).toThrow('https://mcp.graphor.workers.dev/mcp');
     cleanup();
   });
 
-  it('debug flag', () => {
-    const cleanup = mockArgv(['--debug']);
-
-    const result = parseCLIOptions();
-
-    expect(result.debug).toBe(true);
-    cleanup();
-  });
-
-  it('socket option', () => {
-    const cleanup = mockArgv(['--transport=http', '--socket=/tmp/mcp.sock']);
-
-    const result = parseCLIOptions();
-
-    expect(result.transport).toBe('http');
-    expect(result.socket).toBe('/tmp/mcp.sock');
+  it('refuses a transport that does not exist', () => {
+    const cleanup = mockArgv(['--transport=sse']);
+    expect(() => parseCLIOptions()).toThrow('Unknown transport: sse');
     cleanup();
   });
 });
