@@ -16,7 +16,7 @@ The SDK is before 1.0, so: a new feature or a breaking change bumps the minor (`
    - `packages/mcp-server/package.json`
    - `packages/mcp-server/manifest.json`
    - `packages/mcp-server/src/server.ts`
-2. Add the section to `CHANGELOG.md`, written for someone using the SDK. Call out breaking changes.
+2. Add the section to `CHANGELOG.md`, with the date of the release, written for someone using the SDK. Call out breaking changes. No section may still say `UNRELEASED`.
 3. Run `bin/check-release-version X.Y.Z` and the gates: `./scripts/lint`, `./scripts/build`, `./scripts/test`.
 4. Open a pull request and merge it.
 5. Create the release from `main`, with a tag matching the version:

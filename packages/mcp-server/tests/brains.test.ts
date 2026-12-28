@@ -1,9 +1,6 @@
 import Graphor from 'graphor';
-import http from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { streamableHTTPApp } from '../src/http';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { initMcpServer, newMcpServer } from '../src/server';
 import { allTools, remoteUploadTools } from '../src/tools';
 import type { ToolCallResult } from '../src/types';
@@ -325,9 +322,12 @@ describe('ask with a Brain', () => {
     const mcp = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(far), mcp.connect(near)]);
     const abandon = new AbortController();
-    const call = mcp.callTool({ name: 'ask', arguments: { question: 'Q?', brain_id: ID } }, undefined, {
-      signal: abandon.signal,
-    });
+    const call = mcp.callTool(
+      { name: 'ask', arguments: { question: 'Q?', brain_id: ID } },
+      {
+        signal: abandon.signal,
+      },
+    );
     call.catch(() => {});
     while (calls.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
     abandon.abort();
@@ -338,53 +338,52 @@ describe('ask with a Brain', () => {
   });
 });
 
-test('over HTTP, a client that hangs up stops the answer', async () => {
-  let aborted = false;
-  const upstream = http.createServer((req) => {
-    req.resume();
-    req.socket.on('close', () => (aborted = true));
+test.each([
+  ['ask', { question: 'Q?', brain_id: ID }],
+  ['extract', { user_instruction: 'Read it.', output_schema: { type: 'object', properties: {} } }],
+])('a client that hangs up on %s stops the work', async (name, args) => {
+  let stopped: Promise<void> | undefined;
+  let handler: ReturnType<typeof createMcpHandler>;
+  const asked = new Promise<void>((resolve) => {
+    handler = createMcpHandler(async () => {
+      const server = await newMcpServer();
+      await initMcpServer({
+        server,
+        clientOptions: {
+          apiKey: 'test-key',
+          baseURL: 'https://api.example.test',
+          fetch: (_url: any, init: any) =>
+            new Promise((_, reject) => {
+              stopped = new Promise((done) =>
+                init.signal.addEventListener('abort', () => {
+                  done();
+                  reject(new Error('aborted'));
+                }),
+              );
+              resolve();
+            }),
+        },
+      });
+      return server;
+    });
   });
-  const listen = (server: http.Server) =>
-    new Promise<number>((resolve) =>
-      server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port)),
-    );
-  let asked = false;
-  upstream.on('request', () => (asked = true));
-  const api = await listen(upstream);
-  const app = http.createServer(
-    streamableHTTPApp({
-      clientOptions: { baseURL: `http://127.0.0.1:${api}` },
-      bindHost: '127.0.0.1',
-    } as any),
-  );
-  const port = await listen(app);
   const hangUp = new AbortController();
-  const call = fetch(`http://127.0.0.1:${port}/`, {
-    method: 'POST',
-    signal: hangUp.signal,
-    headers: {
-      authorization: 'Bearer test-key',
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name: 'ask', arguments: { question: 'Q?', brain_id: ID } },
-    }),
-  });
-  call.catch(() => {});
-  const until = async (done: () => boolean) => {
-    for (let i = 0; i < 400 && !done(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(done()).toBe(true);
-  };
-  await until(() => asked);
-  expect(aborted).toBe(false);
+  void handler!
+    .fetch(
+      new Request('http://localhost/mcp', {
+        method: 'POST',
+        signal: hangUp.signal,
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name, arguments: args },
+        }),
+      }),
+    )
+    .catch(() => {});
+  await asked;
   hangUp.abort();
-  await until(() => aborted);
-  for (const server of [app, upstream]) {
-    server.closeAllConnections();
-    server.close();
-  }
+  await stopped;
 });

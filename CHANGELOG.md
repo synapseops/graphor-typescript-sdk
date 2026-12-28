@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.31.0 (2026-12-28)
+
+Full Changelog: [v0.30.0...v0.31.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.30.0...v0.31.0)
+
+The `graphor` SDK itself is unchanged in this release, and so are the tools of the MCP server.
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** the HTTP mode (`--transport http`) ended. Use the hosted server at `https://mcp.graphor.workers.dev/mcp`, or keep `graphor-mcp@0.30`. The modules `graphor-mcp/http` and `graphor-mcp/headers`, which embedded it in your own server, are gone too
+* **mcp:** `newMcpServer` and `initMcpServer` use the servers of `@modelcontextprotocol/server` 2.x, not the ones of `@modelcontextprotocol/sdk` 1.x
+* **mcp:** the MCP server needs Node.js 20 or later
+* **mcp:** a call that is still running when the client closes the server's input is dropped. Before, it was answered
+
+### Features
+
+* **mcp:** the server speaks the current protocol (2026-07-28), and the ones before it as today
+
+### Bug Fixes
+
+* **mcp:** a call that the client cancels now stops `extract` too
+
+### Chores
+
+* **mcp:** the server no longer sends log messages to the client, which the protocol deprecated: it writes them to its error output
+* **mcp:** seventeen dependencies are gone: the HTTP mode used some, and nothing used the rest
+
 ## 0.30.0 (2026-12-24)
 
 Full Changelog: [v0.29.1...v0.30.0](https://github.com/synapseops/graphor-typescript-sdk/compare/v0.29.1...v0.30.0)

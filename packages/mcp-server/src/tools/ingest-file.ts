@@ -4,15 +4,11 @@ import { FOLDER_DESCRIPTION, withFolderCheck } from '../folders';
 
 /**
  * When GRAPHOR_MCP_FILE_ROOT is set, `file_path` must resolve (symlinks followed) inside it, and the
- * resolved path is the one opened. Over the HTTP transport it must be set, or `file_path` is
- * refused: the caller is then not necessarily the person whose files are on this machine.
- * Returns the path to open, or null when the file is not allowed.
+ * resolved path is the one opened. Returns the path to open, or null when the file is not allowed.
  */
 export function allowedPath(fs: any, path: any, filePath: string): string | null {
   const root = process.env['GRAPHOR_MCP_FILE_ROOT'];
-  if (!root) {
-    return process.env['GRAPHOR_MCP_TRANSPORT'] !== 'http' ? filePath : null;
-  }
+  if (!root) return filePath;
   try {
     const realRoot = fs.realpathSync(path.resolve(root));
     const realFile = fs.realpathSync(path.resolve(filePath));

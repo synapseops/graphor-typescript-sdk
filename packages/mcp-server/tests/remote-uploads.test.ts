@@ -4,9 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import Graphor from 'graphor';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { LoggingMessageNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { ServerOptions, initMcpServer, newMcpServer, selectTools } from '../src/server';
 import { uploadCommand } from '../src/tools/create-upload';
 import { uploadLimits } from '../src/upload-sessions';
@@ -693,22 +691,22 @@ describe('finish_upload', () => {
 });
 
 test('debug logs hold neither the address nor the upload_id', async () => {
+  const logs: string[] = [];
+  const written = jest.spyOn(console, 'error').mockImplementation((...line: unknown[]) => {
+    logs.push(JSON.stringify(line));
+  });
   const client = await connect(
     { remoteUploads: true },
     {
       apiKey: 'test-key',
       baseURL: 'https://api.example.test',
+      logLevel: 'debug',
       fetch: async (url: any) =>
         String(url).endsWith('/complete') ? json({ build_id: 'b1' })
         : String(url).endsWith('/upload-sessions') ? json(session(), 201)
         : json({ folders: [] }),
     },
   );
-  const logs: string[] = [];
-  client.setNotificationHandler(LoggingMessageNotificationSchema, (message) => {
-    logs.push(JSON.stringify(message));
-  });
-  await client.setLoggingLevel('debug');
 
   const created = await client.callTool({
     name: 'create_upload',
@@ -722,5 +720,6 @@ test('debug logs hold neither the address nor the upload_id', async () => {
   await client.callTool({ name: 'list_folders', arguments: {} });
   expect(logs.length).toBeGreaterThan(0);
   expect(logs.join()).not.toMatch(/storage\.example|made\.up/);
+  written.mockRestore();
   await client.close();
 });

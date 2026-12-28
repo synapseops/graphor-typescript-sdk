@@ -1,5 +1,4 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import Graphor from 'graphor';
 import { ServerOptions, initMcpServer, newMcpServer, selectTools } from '../src/server';
 
@@ -157,13 +156,6 @@ describe('several projects', () => {
     ]);
     const byPath = Object.fromEntries(calls.map(({ path, project }) => [path.split('?')[0], project]));
     expect(byPath).toMatchObject({ '/sources': 'p1', '/sources/folders': 'p2', '/brains': 'p1' });
-  });
-
-  test('the log level does not lose the project', async () => {
-    const { client, call, calls } = await connect({ projects: 'several' });
-    await client.setLoggingLevel('error');
-    await call('list_sources', { project_id: 'p1' });
-    expect(calls[0]!.project).toBe('p1');
   });
 
   test('list_projects needs no project and shows ids and names only', async () => {

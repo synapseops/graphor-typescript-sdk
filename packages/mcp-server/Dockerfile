@@ -8,13 +8,6 @@
 # To run the image:
 #   docker run -i graphor-mcp:local [OPTIONS]
 #
-# Common options:
-#   --tool=<name>              Include specific tools
-#   --resource=<name>          Include tools for specific resources
-#   --operation=read|write     Filter by operation type
-#   --client=<type>            Set client compatibility (e.g., claude, cursor)
-#   --transport=<type>         Set transport type (stdio or http)
-#
 # For a full list of options:
 #   docker run -i graphor-mcp:local --help
 #

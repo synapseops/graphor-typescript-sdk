@@ -11,20 +11,13 @@ export GRAPHOR_API_KEY="My API Key"
 npx -y graphor-mcp@latest
 ```
 
-### Over HTTP
+It needs Node.js 20 or later, and speaks the current protocol (2026-07-28) and the ones before it.
 
-`--transport http` serves the MCP server over streamable HTTP. It is meant for a client on the same machine:
+`GRAPHOR_MCP_FILE_ROOT` is optional. When set, `ingest_file` opens a `file_path` only inside that directory: the resolved path is the one opened, a file with other hard links is refused, and the path is resolved again after the open. Keep the directory writable only by the user who runs the server. Without it, paths (symlinks included) are opened as given.
 
-- It binds to `127.0.0.1` by default. Use `--host` to bind elsewhere only behind your own authentication and TLS; the server prints a warning when it does.
-- Every request must carry an API key, in `Authorization: Bearer <key>` or `x-graphor-api-key`. `GRAPHOR_API_KEY` from the server's environment is not used for HTTP requests.
-- Requests must name a loopback host, and a browser request must come from a loopback origin or one listed in `GRAPHOR_MCP_ALLOWED_ORIGINS` (comma-separated). Listed origins also get CORS responses, so a browser client can call the server.
-- `ingest_file` reads local paths only inside `GRAPHOR_MCP_FILE_ROOT`. Without it, `file_path` is refused over HTTP; use `file_content` and `file_name` instead. The resolved path is the one opened, a file with other hard links is refused, and the path is resolved again after the open. Keep the root directory writable only by the user who runs the server.
+The server writes its own messages to its error output. With `GRAPHOR_LOG=debug` they include the requests, with the text of the questions; the API key is hidden.
 
-```sh
-GRAPHOR_MCP_FILE_ROOT="$HOME/Documents/to-upload" npx -y graphor-mcp@latest --transport http --port 3000
-```
-
-Over stdio, `GRAPHOR_MCP_FILE_ROOT` is optional and, when set, limits `file_path` the same way; without it, paths (symlinks included) are opened as given.
+The server runs over stdio only. The HTTP mode of earlier versions (`--transport http`) ended in 0.31: use the [hosted server](#remote-mcp-server), or keep `graphor-mcp@0.30`.
 
 ### Via MCP Client
 
@@ -212,29 +205,3 @@ const tools = await client.getTools();
 ```
 
 > Note: The OAuth authentication flow will open a browser window on the first connection. For headless environments, you may need to complete the OAuth flow beforehand or use `mcp-remote` as a local proxy.
-
-### Self-hosted Remote Server
-
-You can also run the MCP server yourself with `--transport=http`, which launches it as a remote server using Streamable HTTP transport. The `--port` setting can choose the port it will run on, and the `--socket` setting allows it to run on a Unix socket.
-
-Authorization can be provided via the `Authorization` header using the Bearer scheme.
-
-Additionally, authorization can be provided via the following headers:
-| Header | Equivalent client option | Security scheme |
-| ------------------- | ------------------------ | --------------- |
-| `x-graphor-api-key` | `apiKey` | HTTPBearer |
-
-A configuration JSON for a self-hosted server might look like this, assuming the server is hosted at `http://localhost:3000`:
-
-```json
-{
-  "mcpServers": {
-    "graphor_api": {
-      "url": "http://localhost:3000",
-      "headers": {
-        "Authorization": "Bearer <auth value>"
-      }
-    }
-  }
-}
-```
